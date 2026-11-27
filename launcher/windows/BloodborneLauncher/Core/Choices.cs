@@ -1,4 +1,4 @@
-﻿namespace BloodborneLauncher.Core
+namespace BloodborneLauncher.Core
 {
     /// <summary>A drop-down entry. Note is shown under the row while this entry is selected.</summary>
     public sealed record Choice(string Label, string Value, string? Note = null);
@@ -282,7 +282,7 @@
         /// <summary>pad_icons: the game's controller icons as they are (PlayStation's) or as an Xbox controller's buttons; automatic follows the controller in use.</summary>
         public static readonly Choice[] DiscordStatus =
         {
-            new(L.T("Off"), "off"), new("Lantern Engine", "lantern"), new(L.T("Custom"), "custom"),
+            new(L.T("Off"), "off"), new(L.T("Custom"), "custom"),
         };
 
         public static readonly Choice[] PadIcons =
@@ -353,7 +353,7 @@
 
         public static readonly Choice[] LaunchMethods =
         {
-            new("Lantern Engine", "windows", L.T("Prepares mods and patches, then starts the engine (out\\bb-probe.exe)")),
+            new("BBPC", "windows", L.T("Prepares mods and patches, then starts the engine (out\\bb-probe.exe)")),
             new(L.T("Custom command"), "custom", L.T("Runs a program of your choice with the settings as environment variables")),
         };
 

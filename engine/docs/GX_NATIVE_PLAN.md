@@ -1,12 +1,12 @@
 # Native rendering from GX
 
-Lantern Engine's renderer today reads the game's PM4 command buffers and works out each draw from
+BBPC's renderer today reads the game's PM4 command buffers and works out each draw from
 the GPU registers and the descriptors in guest memory (the shadPS4-derived path). This plan moves
 it up a level: the game draws through GX, FromSoftware's graphics layer, which is shaped like
 Direct3D 11. Each draw, dispatch, clear and copy is taken from GX's own objects at the call, and the
 command buffer only keeps the place of each in the stream.
 
-Every address below is an image offset (the eboot loaded at 0, as in all of Lantern's code). Every
+Every address below is an image offset (the eboot loaded at 0, as in all of BBPC's code). Every
 fact is checked against the 1.09 eboot by `tools/re/gx_facts.py`, which must print `0 failed`
 before any of them is used.
 
@@ -118,7 +118,7 @@ them without translating: the rasterizer's flush is `0x26d3370`, the output merg
 
 Most state objects do not come from these creators: `0x21aeca0` builds the game's preset library by
 calling the converters itself, and the game keeps those pointers. A state object is plain immutable
-bytes, so Lantern learns it from its first bind instead of hooking its making.
+bytes, so BBPC learns it from its first bind instead of hooking its making.
 
 The shader creators, proven by the stage block each one's shaders are bound to: vertex `0x2166d00`,
 hull `0x2166e10`, domain `0x2166f20`, geometry `0x2167030` (and `0x2167140` with stream output, not
@@ -170,7 +170,7 @@ Checked at run time on 3 million resources: images 1,101,830 of 1,101,830 are a 
 rest are the shader's own anisotropy change); buffers 1,425,016 of 1,437,446 are a constant buffer's
 current address, and the rest are one 48-byte block of GX's in another ring.
 
-A shader-resource bind of Lantern's own (`gx_draws.cpp`, `LANTERN_GX_DRAWS=1`) replaces `0x26bc320`
+A shader-resource bind of BBPC's own (`gx_draws.cpp`, `LANTERN_GX_DRAWS=1`) replaces `0x26bc320`
 for draws with no hull or geometry shader, 90.4% of binds; the rest still run the game's function, and
 the state both keep is the same, so they can alternate at any draw. Its register writes go into one
 packet per bind, a NOP tagged `0xbb5e0000` holding offset-and-length runs of user data, in place of a
@@ -259,7 +259,7 @@ Run on 2026-10-31: 411,449 pipelines from the record, 0 differ.
 `LANTERN_GX_RECORDS=3` (`=2` compares instead): at the record's stamp the draw's descriptors are copied from
 GX's slots for the vertex and pixel shaders' used slots (views at `+0x10`, samplers or GX's default at
 `0x546c8b0`, constant buffers as GX's bind builds them from the current address, the global buffer at shader
-`+0xf0`), with the shaders' input tables, the spill words Lantern's bind left for each upload input and GX's
+`+0xf0`), with the shaders' input tables, the spill words BBPC's bind left for each upload input and GX's
 ring copy of its shared block (`+0xb360` of the bind state), and the render state from the pending state and
 its state objects (defaults `0x546ca58`, `0x546c8f4`, `0x546ca1c`). Per shader and GX shader object, stage A
 keeps a fill plan: for every word of the flattened user data, its source in the record (a user data register

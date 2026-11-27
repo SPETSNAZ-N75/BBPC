@@ -46,7 +46,7 @@ static class SeamlessPlacementChecks
         require(!EngineSwitches.Changed(s).Any(c => c.Name == "BB_SEAMLESS_DEATHS"), "Off, BB_SEAMLESS_DEATHS is not passed");
 
         var launcher = FindLauncher();
-        foreach (var app in new[] { "BloodborneLauncher", "LanternLauncher" })
+        foreach (var app in new[] { "BloodborneLauncher", "BBPC-Config" })
         {
             var online = File.ReadAllText(Path.Combine(launcher, app, "Views", "OnlinePage.cs"));
             var seamless = GroupBody(online, "Seamless co-op");

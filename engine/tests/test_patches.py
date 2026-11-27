@@ -693,9 +693,9 @@ class OwnPatchTests(unittest.TestCase):
             writes = {o + EBOOT_BASE for o, _ in compile_patches(XML, [name], '01.09', [(0, 1 << 40)])}
             self.assertFalse(writes & {0x1E4ABCA, 0x3ABC500, 0x3ABC560}, name)
 
-    def test_every_built_in_patch_is_lantern_engines_or_credited(self):
+    def test_every_built_in_patch_has_author_credit(self):
         metas = list(ET.parse(XML).getroot().iter('Metadata'))
-        self.assertTrue({meta.get('Author') for meta in metas} <= {'Lantern Engine', 'distpade (NexusMods)'})
+        self.assertTrue({meta.get('Author') for meta in metas} <= {'Lantern Engine', 'Disschorde', 'distpade (NexusMods)'})
         names = [meta.get('Name') for meta in metas]
         self.assertEqual(len(names), len(set(names)))
         for meta in metas:

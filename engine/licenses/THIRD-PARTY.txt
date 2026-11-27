@@ -1,9 +1,9 @@
-Third-party components in Lantern Engine
+Third-party components in BBPC
 ========================================
 
 This file lists the third-party software shipped in this package: what it is, its exact version,
 its license and where its license text is in the package. Paths are relative to the package
-folder. Lantern Engine's own code and its terms are described in NOTICE and LICENSE.
+folder. BBPC's own code and its terms are described in NOTICE and LICENSE.
 
 
 1. MSYS2 CLANG64 libraries (engine/out/*.dll)
@@ -29,7 +29,7 @@ xz 5.8.4-1, zstd 1.5.7-2 and zvbi 0.2.45-1 (MSYS2 CLANG64 package versions). The
 corresponding source code of every library in this section, for exactly these versions, is the
 MSYS2 source package named on each entry's "Source" line, available from
 https://repo.msys2.org/mingw/sources/ ; each source package holds the PKGBUILD, the patches and the
-upstream sources MSYS2 built the binary from. Lantern Engine ships these libraries
+upstream sources MSYS2 built the binary from. BBPC ships these libraries
 unmodified.
 
 abseil-cpp 20260526.0-1
@@ -540,7 +540,7 @@ fsr4vk v0.4.3 with one patch (engine/fsr4vk/amd_fidelityfx_upscaler_vk.dll)
     Text: engine/fsr4vk/LICENSES/ (source and patch: engine/fsr4vk/SOURCE.txt, PATCH.md)
 
 
-3. Components built into Lantern Engine's programs
+3. Components built into BBPC's programs
 --------------------------------------------------
 
 Dear ImGui 1.92.9b (engine/out programs)
@@ -626,7 +626,7 @@ typenum 1.20.1           MIT OR Apache-2.0      engine/licenses/rust/typenum/LIC
 The crates offered under MIT OR Apache-2.0 are used under MIT.
 
 
-5. Launcher (Lantern Engine.exe)
+5. Launcher (BBPC.exe)
 --------------------------------
 
 WPF-UI 4.3.0 (NuGet package wpf-ui)

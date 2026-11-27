@@ -7,6 +7,6 @@
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../LanternLauncher/LanternLauncher.csproj" />
+    <ProjectReference Include="../../BBPC-Config/BBPC-Config.csproj" />
   </ItemGroup>
 </Project>

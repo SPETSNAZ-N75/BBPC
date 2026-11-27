@@ -1158,7 +1158,7 @@ void runtime_memory_set_cpu_write_hook(RangeHook hook) {
         if (bits == MAP_FAILED) bits = NULL;
 #endif
         if (!bits) {
-            perror("Lantern Engine: write watch bitmap");
+            perror("BBPC: write watch bitmap");
             return;
         }
         watch_bits = bits;

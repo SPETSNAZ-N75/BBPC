@@ -232,10 +232,10 @@ try
     Require(!EngineFeatures.Changed(engine).Any(), "A second reset changes nothing");
 
     var source = new DirectoryInfo(AppContext.BaseDirectory);
-    while (source != null && !File.Exists(Path.Combine(source.FullName, "LanternLauncher", "Views", "EnginePage.cs")))
+    while (source != null && !File.Exists(Path.Combine(source.FullName, "BBPC-Config", "Views", "EnginePage.cs")))
         source = source.Parent;
     Require(source != null, "The launcher sources are found");
-    foreach (var page in new[] { Path.Combine("LanternLauncher", "Views", "EnginePage.cs"), Path.Combine("BloodborneLauncher", "Views", "EnginePage.cs") })
+    foreach (var page in new[] { Path.Combine("BBPC-Config", "Views", "EnginePage.cs"), Path.Combine("BloodborneLauncher", "Views", "EnginePage.cs") })
     {
         var keys = System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(Path.Combine(source!.FullName, page)), @"""(\w+)"", exp\)")
             .Select(m => m.Groups[1].Value).Order(StringComparer.Ordinal);

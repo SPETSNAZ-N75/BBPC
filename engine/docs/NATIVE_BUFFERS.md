@@ -1,6 +1,6 @@
 # Native buffers: research and design
 
-How Lantern's buffers and constants become native: driven by GX's objects and calls, the way a
+How BBPC's buffers and constants become native: driven by GX's objects and calls, the way a
 D3D11 driver works, instead of watching guest memory the way an emulator does. Written
 2026-11-04 for D's last step and for E. Our own design; nothing here is taken from another project's
 code.

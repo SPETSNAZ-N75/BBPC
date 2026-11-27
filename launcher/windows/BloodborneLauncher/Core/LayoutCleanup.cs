@@ -97,14 +97,14 @@ namespace BloodborneLauncher.Core
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException) { lock (failed) failed.Add(path); }
             }))).ToList();
             Views.WorkWindow.Run("New version: cleaning up",
-                "Removing the old engine files from the Lantern Engine folder. Your saves, settings and mods stay. Please wait…", work, showSteps: false);
+                "Removing the old engine files from the BBPC folder. Your saves, settings and mods stay. Please wait…", work, showSteps: false);
             return failed;
 #else
 
             var bar = new ProgressBar { Height = 6, Minimum = 0, Maximum = leftovers.Count, Margin = new Thickness(0, 14, 0, 0) };
             var window = new Window
             {
-                Title = "Lantern Engine",
+                Title = "BBPC",
                 Width = 420,
                 SizeToContent = SizeToContent.Height,
                 ResizeMode = ResizeMode.NoResize,
@@ -119,7 +119,7 @@ namespace BloodborneLauncher.Core
                         new TextBlock { Text = "New version: cleaning up", FontSize = 16, FontWeight = FontWeights.SemiBold },
                         new TextBlock
                         {
-                            Text = "Removing the old engine files from the Lantern Engine folder. Your saves, settings and mods stay. Please wait…",
+                            Text = "Removing the old engine files from the BBPC folder. Your saves, settings and mods stay. Please wait…",
                             TextWrapping = TextWrapping.Wrap,
                             Margin = new Thickness(0, 8, 0, 0),
                         },

@@ -1132,7 +1132,7 @@ def render(patches):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Builds Lantern Engine's built-in game patches "
+    parser = argparse.ArgumentParser(description="Builds BBPC's built-in game patches "
                                                  '(patches/Bloodborne.xml) from the 1.09 eboot, checking every '
                                                  "site's original bytes.")
     parser.add_argument('eboot', type=Path, help='the prepared 1.09 eboot.elf')

@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-only
  * Adapted from SpartanPort (https://github.com/FelipePrado0/SpartanPort).
- * Modified for Lantern Engine on 2026-10-31: loader interface restricted to MOVBE/BMI1/LZCNT. */
+ * Modified for BBPC on 2026-10-31: loader interface restricted to MOVBE/BMI1/LZCNT. */
 #ifndef SPARTAN_ISA_REWRITE_H
 #define SPARTAN_ISA_REWRITE_H
 #include <stddef.h>

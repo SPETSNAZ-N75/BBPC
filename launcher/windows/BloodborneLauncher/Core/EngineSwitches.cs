@@ -93,13 +93,13 @@ namespace BloodborneLauncher.Core
 
         public static readonly IReadOnlyList<EngineSwitch> All = new[]
         {
-            OffUnless1("LANTERN_GX_DRAWS", Performance, L.T("Native renderer: binds"), L.T("Lantern's own resource binds. Off by default while the native renderer is rebuilt: today it adds work to every draw")),
+            OffUnless1("LANTERN_GX_DRAWS", Performance, L.T("Native renderer: binds"), L.T("BBPC's own resource binds. Off by default while the native renderer is rebuilt: today it adds work to every draw")),
             OffUnless1("LANTERN_GX_TEXTURES", Performance, L.T("Native renderer: textures"), L.T("Images and depth targets taken from the game's own texture objects. Off by default while the native renderer is rebuilt: today it adds work to every draw")),
             OffUnless1("LANTERN_GX_BUFFERS", Performance, L.T("Native renderer: buffers"), L.T("The game's upload memory stays in place. Off by default while the native renderer is rebuilt: today it adds work to every draw")),
             OffUnless1("LANTERN_GX_RECORDS", Performance, L.T("Native renderer: pipelines"), L.T("Each draw's pipeline chosen from the game's own state. Off by default while the native renderer is rebuilt: today it adds work to every draw")),
             OffUnless1("LANTERN_GX_NATIVE", Performance, L.T("Native renderer: draws"), L.T("Bindings, render state, vertex and index buffers taken from the game's own objects instead of its command buffers. Needs Native renderer: pipelines. Off by default while the native renderer is rebuilt: today it adds work to every draw")),
             OnUnless0("LANTERN_READ_FILTER", Performance, L.T("Native renderer: read tracking"), L.T("Watches fewer memory reads. Turn off if something draws wrong or crashes")),
-            OnUnless0("LANTERN_LIFTER", Performance, L.T("Native shader compiler"), L.T("Lantern's own shader compiler. Switching recompiles every shader once. Turn off if something draws wrong or crashes")),
+            OnUnless0("LANTERN_LIFTER", Performance, L.T("Native shader compiler"), L.T("BBPC's own shader compiler. Switching recompiles every shader once. Turn off if something draws wrong or crashes")),
             Pick("BB_GPU_ID", Graphics, L.T("Graphics card"),
                 L.T("For laptops and PCs with two graphics cards where the game picks the wrong one. Auto takes the faster one"), "",
                 new(L.T("Auto"), ""), new(L.T("First"), "0"), new(L.T("Second"), "1")),
@@ -131,7 +131,7 @@ namespace BloodborneLauncher.Core
                 L.T("play is never limited, so co-op and invasions keep their pace"), "30",
                 new("10 FPS", "10"), new("15 FPS", "15"), new("30 FPS", "30"), new("60 FPS", "60"), new(L.T("No limit"), "0")),
             OnUnless0("LANTERN_FRAMERATE", Performance, L.T("Native frame rate"),
-                L.T("Lantern Engine sets the game's frame rate itself: every per-frame step follows the time a frame really takes, ") +
+                L.T("BBPC sets the game's frame rate itself: every per-frame step follows the time a frame really takes, ") +
                 L.T("so physics, stamina and animations keep their real speed when a scene runs slower. Off: the older frame-rate ") +
                 L.T("patches with fixed steps")),
             OnUnless0("LANTERN_FRAMERATE_FOLLOW", Performance, L.T("Steps follow the frame rate"),

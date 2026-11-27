@@ -11,18 +11,13 @@ using System.Windows.Media.Imaging;
 
 namespace BloodborneLauncher.Core
 {
-    /// <summary>
-    /// Settings › Appearance › App icon (app_icon): the launcher window's and the game window's
-    /// icon. The purple lantern is the main one and the orange lantern its variant;
-    /// Your picture is one the player chose, made into an icon file. The exe file keeps the build's
-    /// icon whatever is chosen.
-    /// </summary>
+    /// <summary>Settings › Appearance › App icon. The default uses the operating system icon;
+    /// players may choose their own picture. No upstream project logo is bundled.</summary>
     public static class AppIcon
     {
         public static readonly Choice[] Choices =
         {
-            new(L.T("Purple lantern"), "auto"),
-            new(L.T("Orange lantern"), "orange"),
+            new(L.T("System default"), "auto"),
             new(L.T("Your picture"), "custom"),
         };
 
@@ -32,36 +27,15 @@ namespace BloodborneLauncher.Core
         /// <summary>The sizes Your picture is drawn at, so small icons stay sharp.</summary>
         private static readonly int[] Sizes = { 16, 24, 32, 48, 64, 128, 256 };
 
-        private static string Resource(string choice) => choice switch
-        {
-            "orange" => "lantern-orange.ico",
-            _ => "app.ico",
-        };
+        public static string? Backdrop(string mode) => null;
 
-        public static string? Backdrop(string mode) => mode switch
-        {
-            "lantern" => "lantern-purple.png",
-            "lantern-orange" => "lantern-orange.png",
-            _ => null,
-        };
-
-        /// <summary>The chosen icon's .ico file, as the launcher carries it (Your picture: as made,
-        /// or the build's own while none is made).</summary>
+        /// <summary>The chosen icon's .ico file, or null for the system default.</summary>
         public static byte[]? Bytes(string choice)
         {
             try
             {
-                if (choice == "custom")
-                    return File.Exists(CustomFile) ? File.ReadAllBytes(CustomFile) : Bytes("auto");
-#if AVALONIA
-                using var source = typeof(AppIcon).Assembly.GetManifestResourceStream(Resource(choice));
-#else
-                using var source = Application.GetResourceStream(new Uri($"pack://application:,,,/{Resource(choice)}"))?.Stream;
-#endif
-                if (source == null) return null;
-                using var memory = new MemoryStream();
-                source.CopyTo(memory);
-                return memory.ToArray();
+                if (choice != "custom") return null;
+                return File.Exists(CustomFile) ? File.ReadAllBytes(CustomFile) : null;
             }
             catch (IOException)
             {
@@ -82,11 +56,13 @@ namespace BloodborneLauncher.Core
 #if AVALONIA
                 if (Bytes(choice) is { } bytes)
                     window.Icon = new Avalonia.Controls.WindowIcon(new MemoryStream(bytes));
+                else
+                    window.Icon = null;
 #else
                 if (choice == "custom" && File.Exists(CustomFile))
                     window.Icon = BitmapFrame.Create(new MemoryStream(File.ReadAllBytes(CustomFile)), BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
                 else
-                    window.Icon = BitmapFrame.Create(new Uri($"pack://application:,,,/{Resource(choice == "custom" ? "auto" : choice)}"));
+                    window.Icon = null;
 #endif
             }
             catch (Exception)
@@ -102,7 +78,11 @@ namespace BloodborneLauncher.Core
             {
                 var target = Path.Combine(Paths.EngineDirOf(package), "out", "bloodborne.ico");
                 if (!Directory.Exists(Path.GetDirectoryName(target))) return;
-                if (Bytes(choice) is not { } bytes) return;
+                if (Bytes(choice) is not { } bytes)
+                {
+                    if (choice == "auto" && File.Exists(target)) File.Delete(target);
+                    return;
+                }
                 if (!File.Exists(target) || !File.ReadAllBytes(target).AsSpan().SequenceEqual(bytes))
                     File.WriteAllBytes(target, bytes);
             }
@@ -145,10 +125,10 @@ namespace BloodborneLauncher.Core
                 icon = Path.Combine(Paths.ConfigDir, "shortcut-icon-" + sign[(sign.IndexOf(':') + 1)..] + ".ico");
                 if (!File.Exists(icon)) File.WriteAllBytes(icon, bytes);
             }
-            var exes = new[] { Environment.ProcessPath, Path.Combine(package, "Lantern Engine.exe"), Path.Combine(package, "Bloodborne.exe") }
+            var exes = new[] { Environment.ProcessPath, Path.Combine(package, "BBPC-Config.exe"), Path.Combine(package, "Lantern Engine.exe"), Path.Combine(package, "Bloodborne.exe") }
                 .Where(e => e != null && File.Exists(e)).Select(e => Path.GetFullPath(e!)).Distinct(StringComparer.OrdinalIgnoreCase);
             foreach (var exe in exes)
-                LanternRename.Shortcuts.Restyle(LanternRename.Shortcuts.Pointing(exe), icon ?? exe);
+                LegacyLauncherRename.Shortcuts.Restyle(LegacyLauncherRename.Shortcuts.Pointing(exe), icon ?? exe);
             foreach (var old in Directory.EnumerateFiles(Paths.ConfigDir, "shortcut-icon-*.ico"))
                 if (!string.Equals(old, icon, StringComparison.OrdinalIgnoreCase))
                     try { File.Delete(old); } catch (Exception) { }

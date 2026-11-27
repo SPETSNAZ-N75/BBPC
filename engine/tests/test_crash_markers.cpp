@@ -146,7 +146,7 @@ void TestFiles(const fs::path& root) {
     CHECK(NotePath("a/b/last_session.log", "port/user") == fs::path("a/b") / kNoteName);
     CHECK(NotePath(nullptr, "port/user") == fs::path("port/logs") / kNoteName);
     CHECK(NotePath(nullptr, "port/user/") == fs::path("port/logs") / kNoteName);
-    CHECK(NotePath(nullptr, "C:/Games/Lantern Engine/user") == fs::path("C:/Games/Lantern Engine/logs") / kNoteName);
+    CHECK(NotePath(nullptr, "C:/Games/BBPC/user") == fs::path("C:/Games/BBPC/logs") / kNoteName);
     CHECK(NotePath(nullptr, "elsewhere/gpu") == fs::path("logs") / kNoteName);
 
     const fs::path folder = root / "logs";

@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -26,7 +26,7 @@ namespace BloodborneLauncher.Views
         private readonly StackPanel _themeColour = new(), _picture = new(), _iconPicture = new();
         private TextBlock _pictureHint = null!, _iconPictureHint = null!;
 
-        public SettingsPage() : base(L.T("Settings"), L.T("The Lantern Engine, how the game is started, and keeping this launcher up to date."))
+        public SettingsPage() : base(L.T("Settings"), L.T("The BBPC, how the game is started, and keeping this launcher up to date."))
         {
             Group(L.T("Appearance"));
             ComboRow(SymbolRegular.LocalLanguage24, L.T("Launcher language"), L.T("Restart the launcher to apply the language."),
@@ -108,7 +108,7 @@ namespace BloodborneLauncher.Views
 
             SettingCombo(SymbolRegular.ImageEdit24, L.T("Background"),
                 SettingRow.Classic ? L.T("Shown in the Modern layout (Classic's panes are solid)") : L.T("The picture behind the glass panes"),
-                new[] { new Choice(L.T("Purple lantern"), "lantern"), new Choice(L.T("Orange lantern"), "lantern-orange"), new Choice(L.T("Game artwork"), "game"), new Choice(L.T("Your picture"), "custom"), new Choice(L.T("Windows Mica"), "mica"), new Choice(L.T("None"), "none") },
+                new[] { new Choice(L.T("Game artwork"), "game"), new Choice(L.T("Your picture"), "custom"), new Choice(L.T("Windows Mica"), "mica"), new Choice(L.T("None"), "none") },
                 "ui_background", changed: () =>
                 {
                     ShowAppearance();
@@ -137,7 +137,7 @@ namespace BloodborneLauncher.Views
                 "ui_window_buttons_side", changed: () => MainWindow.Instance?.ApplyWindowButtons());
             ShowAppearance();
 
-            Group("Lantern Engine");
+            Group("BBPC");
             Add(Card(SymbolRegular.FolderLink24, L.T("Engine folder"), "", Row(
                 SmallButton(L.T("Browse"), SymbolRegular.FolderOpen24, (_, _) => ChoosePort()),
                 IconButton(SymbolRegular.Open24, L.T("Open in Explorer"), (_, _) => Paths.OpenFolder(Paths.PortDir)),
@@ -260,12 +260,12 @@ namespace BloodborneLauncher.Views
             discordCustom.Children.Add(discordOwn);
             DiscordText(L.T("First line"), "Hunting in Yharnam", "discord_details", L.T("{version} shows the launcher's version; {area}, {boss}, {level}, {echoes} and {insight} show the game's"));
             DiscordText(L.T("Second line"), L.T("Optional"), "discord_state");
-            ComboRow(SymbolRegular.Image24, L.T("Picture"), null, DiscordPresence.Pictures, () => S.Str("discord_picture") is { Length: > 0 } v ? v : "logo",
+            ComboRow(SymbolRegular.Image24, L.T("Picture"), null, DiscordPresence.Pictures, () => S.Str("discord_picture") is { Length: > 0 } v ? v : "url",
                 v => S.Set("discord_picture", v), discordCustom, changed: DiscordChanged);
             TextRow(SymbolRegular.Link24, L.T("Picture link"), L.T("An https link to a PNG, JPG or GIF: Discord downloads it, so a file on your PC can't be used"),
                 "https://…", () => S.Str("discord_image_url"), v => { S.Set("discord_image_url", v); DiscordChanged(); }, discordLink, 380);
             discordCustom.Children.Add(discordLink);
-            DiscordText(L.T("Picture hover text"), "Lantern Engine", "discord_image_text");
+            DiscordText(L.T("Picture hover text"), "BBPC", "discord_image_text");
             DiscordText(L.T("Small badge link"), L.T("Optional https link"), "discord_badge_url", L.T("A small round picture on the corner of the big one"));
             DiscordText(L.T("Badge hover text"), L.T("Optional"), "discord_badge_text");
             ToggleRow(SymbolRegular.Timer24, L.T("Show play time"), null, () => S.Bool("discord_timer"), v => S.Set("discord_timer", v), discordCustom, DiscordChanged);
@@ -506,7 +506,7 @@ namespace BloodborneLauncher.Views
             var dialog = new Microsoft.Win32.SaveFileDialog
             {
                 Title = L.T("Export shader catalog"), Filter = L.T("Shader catalog|*.zip"),
-                FileName = "Lantern Engine shader catalog.zip",
+                FileName = "BBPC shader catalog.zip",
             };
             if (dialog.ShowDialog() != true) return;
             try
@@ -583,7 +583,7 @@ namespace BloodborneLauncher.Views
 
         private void SaveSettingsFile()
         {
-            var dialog = new Microsoft.Win32.SaveFileDialog { Title = L.T("Save settings"), FileName = "Lantern Engine settings.json", Filter = L.T("Settings|*.json") };
+            var dialog = new Microsoft.Win32.SaveFileDialog { Title = L.T("Save settings"), FileName = "BBPC settings.json", Filter = L.T("Settings|*.json") };
             if (dialog.ShowDialog() != true) return;
             try
             {

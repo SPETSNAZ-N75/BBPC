@@ -1,6 +1,6 @@
-# Lantern Engine without emulation
+# BBPC without emulation
 
-The goal: Lantern stops being "shadPS4 with patches" and becomes an engine that runs Bloodborne's
+The goal: BBPC stops being "shadPS4 with patches" and becomes an engine that runs Bloodborne's
 own code on our own system layer and our own renderer. This is the top-level plan. The renderer's
 details are in `GX_NATIVE_PLAN.md`, the module-by-module rewrite in `OWN_CODE_PLAN.md`.
 
@@ -14,7 +14,7 @@ per step. Details belong in the commit that did the step.
 | A. Tools (Ghidra, full dump, GX facts) | done 2026-10-29 |
 | B. GX trace | done: 0 differences over 5.36 million draws in three areas; **a boss is still to check** |
 | C. GX objects | done: every bound object known over 2.2 million draws |
-| D. Draws from GX | **in progress, on in beta 24; the record path (`LANTERN_GX_NATIVE`, bindings, render state, vertex, index and resource buffers by object) on by default from beta 31.** The resource bind is Lantern's for 90% of binds (`LANTERN_GX_DRAWS`), 0 differences. `LANTERN_GX_RECORDS` picks a draw's pipeline from a GX record (`=2` on 2026-10-31: 411,449 pipelines, 0 differ). Since 2026-11-03 the record also carries the draw's bindings and render state: `=3` takes them from it (9.1 million draws, every one covered, nothing drawn wrong) and fills each shader's user data without the table walk, but stage A still decodes GX's register packets too, so no FPS gain (pipeline 1.4-1.5 to 1.6-1.7 us a draw); `=2` compares; `=1` stays the default |
+| D. Draws from GX | **in progress, on in beta 24; the record path (`LANTERN_GX_NATIVE`, bindings, render state, vertex, index and resource buffers by object) on by default from beta 31.** The resource bind is BBPC's for 90% of binds (`LANTERN_GX_DRAWS`), 0 differences. `LANTERN_GX_RECORDS` picks a draw's pipeline from a GX record (`=2` on 2026-10-31: 411,449 pipelines, 0 differ). Since 2026-11-03 the record also carries the draw's bindings and render state: `=3` takes them from it (9.1 million draws, every one covered, nothing drawn wrong) and fills each shader's user data without the table walk, but stage A still decodes GX's register packets too, so no FPS gain (pipeline 1.4-1.5 to 1.6-1.7 us a draw); `=2` compares; `=1` stays the default |
 | E. Buffers and textures by object | **in progress, on in beta 24.** Textures, depth targets and display buffers come from GX objects and a texture holds its image (`LANTERN_GX_TEXTURES`); 99.99% of lookups map to an object, and 3,631 of 4,377 first lookups in one boot skip the resolver. GX's upload arena stays in place (`LANTERN_GX_BUFFERS`): write faults 5,500 a second to 0 standing still. The old search and resolver still take the rest, so `texture_cache` and `buffer_cache` cannot go yet |
 | F. Compute, clears, copies, queries | not started |
 | G. Shaders | **in progress, on in beta 24** (`LANTERN_LIFTER`): all 9,847 programs lift, 0 different from the recompiler on the dev cache for every family profile. Install-time builds are not done |
@@ -31,7 +31,7 @@ paused until the native path is built. Safe mode and the launcher's Engine page 
 
 | Served by | Imports |
 |---|---|
-| **Lantern, `src/sys/`** | **302** (56%) |
+| **BBPC, `src/sys/`** | **302** (56%) |
 | shadPS4, `gpu/shadps4/core/libraries/gnmdriver`: GnmDriver (waits for the GX path) | 50 |
 | Online, `gpu/bbnet`: Net, NetCtl, Http, Ssl, Np* (The Hunter's Dream and shadNet: the user's call; offline, `src/sys/net_offline.c` answers) | 165 |
 | The game's libc module, or unresolved | 20 |
@@ -62,7 +62,7 @@ game passes whole superframes, so it does not happen in play; fix it on its own 
 ## What we are today
 
 The game's CPU code already runs natively: a PS4 is x86-64, so the eboot runs on the PC's CPU as
-it is. Decompiling it and compiling it again would buy no speed. What makes Lantern look like a
+it is. Decompiling it and compiling it again would buy no speed. What makes BBPC look like a
 wrapper is everything under the game:
 
 | Layer | Today | Inherited lines |
@@ -80,10 +80,10 @@ that do work only because of the console: the game encodes, we decode.
 
 ```
 Bloodborne's code (native, unchanged)
-  ├─ GX device and context calls ──▶ Lantern GX: our objects and Vulkan, at the call
+  ├─ GX device and context calls ──▶ BBPC GX: our objects and Vulkan, at the call
   ├─ YEBIS / Scaleform / flip pass ─▶ the same, through their own context calls
   ├─ GCN shader binaries ───────────▶ our lifter, built to SPIR-V at install
-  └─ system library imports ────────▶ Lantern's own library layer
+  └─ system library imports ────────▶ BBPC's own library layer
 ```
 
 No PM4 parsing, no GPU register emulation, no address-and-hash texture guessing, no memory watching
@@ -262,11 +262,11 @@ removes old work: the record so far was added on top of the PM4 decode.
    every reuse. Second run: 40% reused, 0 differ, but constants 1.84-2.05 us against 1.36-1.44 without it: the
    version and copy lookups cost more than the copy, so it is off by default (`LANTERN_GX_CONSTANTS=1` turns it on)
    until stage A's per-binding work is gone; E first.
-2. **E:** Lantern's own buffers and textures, owned by GX objects, replace shadPS4's `buffer_cache` and `texture_cache`
+2. **E:** BBPC's own buffers and textures, owned by GX objects, replace shadPS4's `buffer_cache` and `texture_cache`
    (`NATIVE_BUFFERS.md`). The run on 2026-11-04 counted stage B's buffer bindings per packet: VRAM 1.27 read and 0.10
    written, stream copies 0.46, in place 0.03, uploads 0. (1) built, not yet run: each GX buffer has a version that its
    creation, release and both UpdateSubresource paths bump; the record names every vertex stream's buffer (from GX's
-   slot tables at `+0x25b8`/`+0x2638`) and the index buffer, and stage B binds them through Lantern's bind table by
+   slot tables at `+0x25b8`/`+0x2638`) and the index buffer, and stage B binds them through BBPC's bind table by
    object and version instead of `ObtainBuffer` (`LANTERN_GX_BINDS=0` turns it off; `=2` checks every binding, `=3`
    one in 64). (2) built, not yet run: shader resource buffers through the same table, keyed by their GX view's buffer
    object (the record lists each read-only buffer view's address and key; the GX buffer vtable `0x535f3a0` confirms the
@@ -274,7 +274,7 @@ removes old work: the record so far was added on top of the PM4 decode.
    VRAM path 1.27 to 0.62 bindings a packet, ObtainBuffer 0.60 to 0.45 us, vertex 0.40 to 0.28 us; 17 of 214,188 checks
    differed, all large vertex ranges around loading stalls (data written into a buffer after GX made it), so the table
    now also starts over after any CPU write the memory tracker sees. (3) textures by object (a texture already holds its
-   image); (4) Lantern's own GPU memory for GX's buffers and textures, so the address path keeps only memory no GX call
+   image); (4) BBPC's own GPU memory for GX's buffers and textures, so the address path keeps only memory no GX call
    describes. Then what still goes to the resolver, by reason, and the boss check left from **B**.
 3. **F:** compute, clears, copies, queries and completions. After this the PM4 walk only orders tokens.
 4. **G:** every shader built at install, once all are confirmed to come from the game's files.

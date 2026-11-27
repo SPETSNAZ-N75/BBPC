@@ -1,11 +1,11 @@
-Lantern Engine for Linux (x86-64)
+BBPC for Linux (x86-64)
 
 Needs: a Vulkan 1.3 GPU driver (Mesa RADV for AMD, NVIDIA's own driver, Intel ANV), glibc 2.38 or
 later (Ubuntu 24.04, Debian 13, Fedora 39, Arch, SteamOS 3.6, Bazzite), Python 3, X11 or Wayland.
 
-Start: open "Lantern Engine" (the launcher, the same as on Windows): pick the game folder (the
+Start: open "BBPC-Config" (the launcher, the same as on Windows): pick the game folder (the
 one with eboot.bin and sce_module), then Play. If your file manager does not run it, run
-    chmod +x "Lantern Engine" lantern.sh engine/out/bb-start
+    chmod +x "BBPC-Config" lantern.sh engine/out/bb-start
 once in this folder.
 
 From a terminal instead:

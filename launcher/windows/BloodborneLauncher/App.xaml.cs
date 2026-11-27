@@ -57,7 +57,7 @@ namespace BloodborneLauncher
             };
 
             // The launcher's new name (0.9.34 beta 8): once, before anything else.
-            if (Core.LanternRename.Run(e.Args))
+            if (Core.LegacyLauncherRename.Run(e.Args))
             {
                 Shutdown();
                 return;
@@ -78,7 +78,7 @@ namespace BloodborneLauncher
                 var failed = Core.LayoutCleanup.Run(package);
                 if (failed.Count > 0)
                     MessageBox.Show("These old files could not be removed (in use?) and can be deleted by hand:\n\n" +
-                                    string.Join("\n", failed), "Lantern Engine", MessageBoxButton.OK, MessageBoxImage.Information);
+                                    string.Join("\n", failed), "BBPC", MessageBoxButton.OK, MessageBoxImage.Information);
             }
         }
 

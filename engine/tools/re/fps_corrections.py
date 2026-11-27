@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Lantern Engine: checks, in the 1.09 eboot, every fact the frame-rate corrections, the follow
+"""BBPC: checks, in the 1.09 eboot, every fact the frame-rate corrections, the follow
 camera at 30 and the Old Hunters edition switch (scripts/patches.py, start/patches.cpp) rely on.
 
 Usage: fps_corrections.py out/eboot.elf [patches/Bloodborne.xml]

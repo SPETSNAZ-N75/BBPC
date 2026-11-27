@@ -203,7 +203,7 @@ Not checked on any GPU yet: picture and cost on AMD, Intel and older NVIDIA card
   vertex input is baked into every pipeline (GetVertexInputs).
 - **AMD, `VK_AMD_anti_lag`**: another community port reported the input stage sleeping about 190 ms
   every second or two on an RX 5500M and switched it off. Not seen by us, since no AMD card was at
-  hand. Lantern runs the call on a thread of its own and the game waits at most `BB_ANTI_LAG_WAIT_MS`
+  hand. BBPC runs the call on a thread of its own and the game waits at most `BB_ANTI_LAG_WAIT_MS`
   (50). Three overruns in 30 s end it until the next start ("AMD Anti-Lag 2: off until the next start").
 - **AMD discrete, 8 GB of VRAM or less**: `BB_AMD_LOW_VRAM` turns on a vendor-checked set of rules
   ("GPU: low-VRAM rules on"), because the request was to leave NVIDIA and Intel paths alone and only

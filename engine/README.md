@@ -1,6 +1,6 @@
-# Lantern Engine
+# BBPC Engine
 
-The engine of Lantern Engine: it runs your own copy of *Bloodborne* (CUSA03173, update 1.09) on a
+The engine of BBPC: it runs your own copy of *Bloodborne* (CUSA03173, update 1.09) on a
 Windows or Linux PC. The game's own x86-64 code runs directly on the CPU, a runtime written for this
 one game stands in for the PS4's system libraries, and the game's graphics are translated to Vulkan.
 The launcher that starts it is in `../launcher`.
@@ -10,7 +10,7 @@ The launcher that starts it is in `../launcher`.
 
 ## Where it comes from
 
-Lantern Engine started from [DarkIzuku/bloodborne_pc](https://github.com/DarkIzuku/bloodborne_pc)
+BBPC started from [DarkIzuku/bloodborne_pc](https://github.com/DarkIzuku/bloodborne_pc)
 (tag `v0.4.0-darkizuku-preview.1`), itself built on [bbport](https://github.com/deadinside28/bloodborne_pc)
 and [shadPS4](https://github.com/shadps4-emu/shadPS4). Since then it has its own:
 
@@ -63,17 +63,17 @@ patch. It uses the Brazilian text and voice files from the player's own dump; se
 |---|---|
 | `start/` | bb-start: prepares and starts the game (Windows) |
 | `src/` | the runtime: loader, memory, threads, files, saves, pads, audio |
-| `gpu/` | the renderer library: shadPS4's video core and shader recompiler with Lantern's changes (`gpu/shadps4`), the PC menus, input and settings (`gpu/shim`), online (`gpu/bbnet`) |
+| `gpu/` | the renderer library: shadPS4's video core and shader recompiler with BBPC's changes (`gpu/shadps4`), the PC menus, input and settings (`gpu/shim`), online (`gpu/bbnet`) |
 | `scripts/` | patches, mods, assets and GPU cache preparation (Python, also used on Linux) |
 | `patches/` | the game's patches and their checks |
 | `tests/` | tests and the shader lab |
 | `tools/` | developer tools |
-| `packaging/` | the Linux package (`packaging/linux`); `default.nix` and `launcher/` are bbport's AppImage and GTK launcher, kept for NixOS (the Linux release uses `../launcher/LanternLauncher`) |
+| `packaging/` | the Linux package (`packaging/linux`); `default.nix` and `launcher/` are bbport's AppImage and GTK launcher, kept for NixOS (the Linux release uses `../launcher/windows/BBPC-Config`) |
 | `docs/` | design notes; `docs/history` keeps the notes of the projects it started from |
 
 ## Credits and licenses
 
-Lantern Engine builds are distributed under the **GNU GPL v3 or later** (`licenses/GPL-3.0.txt`):
+BBPC builds are distributed under the **GNU GPL v3 or later** (`licenses/GPL-3.0.txt`):
 they combine GPL-2.0-or-later code (shadPS4, bbport, bloodborne_pc) with the online backend for
 The Hunter's Dream from [droogie/bbhost](https://github.com/droogie/bbhost) (GPL-3.0-or-later,
 `licenses/BBHOST-PORTS.md`). Copyright in each part stays with its authors.
@@ -81,12 +81,7 @@ The Hunter's Dream from [droogie/bbhost](https://github.com/droogie/bbhost) (GPL
 The built-in Lamp2Lamp patch is the work of Disschorde:
 [Lamp2Lamp - Warp Between Lamps](https://www.nexusmods.com/bloodborne/mods/455).
 
-Lantern Engine's own code, the launcher and the built-in game patches are © Awaken, under the
-GNU GPL v3 or later with additional terms (GPL-3.0 section 7, see `NOTICE`): anything that uses
-or ships them must keep the credit "Lantern Engine by Awaken" in its source, its about or
-credits screen and its readme or release notes; changed versions must say they are changed and
-must not pass as an official Lantern Engine release; and the name "Lantern Engine" is not
-licensed for other projects.
+BBPC is a modified version based on Lantern Engine by Awaken (https://github.com/Awakenchan/LanternEngine); it is not an official Lantern Engine release. The upstream project's own code, launcher and built-in game patches remain copyright Awaken and are subject to the additional GPL v3 section 7 terms in `NOTICE`. The required attribution is preserved in this file, the program's About page and `NOTICE`.
 
 Also in the engine, under their own licenses: [shadPS4](https://github.com/shadps4-emu/shadPS4)'s
 video core and shader recompiler (GPL-2.0+), shadNet's client (`licenses/SHADNET-PORT.md`),
@@ -95,7 +90,7 @@ video core and shader recompiler (GPL-2.0+), shadNet's client (`licenses/SHADNET
 [LibAtrac9](https://github.com/Thealexbarney/LibAtrac9) (MIT), [Dear ImGui](https://github.com/ocornut/imgui)
 (MIT), NVIDIA Streamline (headers; DLSS and Reflex), cpp-httplib (MIT), wepoll (BSD), DejaVu
 fonts and Lantern Menu SC (a Noto Sans SC subset, SIL OFL 1.1). The built-in game patches
-(`patches/Bloodborne.xml`) are Lantern Engine's own, built from the eboot by `tools/re/game_patches.py`.
+(`patches/Bloodborne.xml`) are BBPC's own, built from the eboot by `tools/re/game_patches.py`.
 Renderer fixes from AwesomeObserver's and deadinside28's bloodborne_pc forks and 0xCydral's FSR 4
 Vulkan path keep their GPL-2.0-or-later notices. AMD's FSR 4 DLLs and NVIDIA's DLSS files are not
 distributed here.

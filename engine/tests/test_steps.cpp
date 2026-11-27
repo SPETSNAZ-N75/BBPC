@@ -281,13 +281,13 @@ void DisableRace() {
 void DiagnosisFolder() {
     if (std::getenv("BB_LOG_FILE")) return;
 #ifdef _WIN32
-    _putenv_s("BB_LOG_DIR", "C:/Lantern Engine/logs");
+    _putenv_s("BB_LOG_DIR", "C:/BBPC/logs");
 #else
-    setenv("BB_LOG_DIR", "C:/Lantern Engine/logs", 1);
+    setenv("BB_LOG_DIR", "C:/BBPC/logs", 1);
 #endif
     char path[256];
     Lantern::Diagnosis::Path(path, sizeof path, "diagnosis.txt");
-    Expect(std::string(path) == "C:/Lantern Engine/logs/diagnosis.txt", "the diagnosis file goes to BB_LOG_DIR without a log file");
+    Expect(std::string(path) == "C:/BBPC/logs/diagnosis.txt", "the diagnosis file goes to BB_LOG_DIR without a log file");
 #ifdef _WIN32
     _putenv_s("BB_LOG_DIR", "");
 #else

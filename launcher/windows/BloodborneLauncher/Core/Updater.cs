@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
 using System.Net.Http;
@@ -9,29 +9,31 @@ namespace BloodborneLauncher.Core
 {
     /// <summary>
     /// Updates from the GitHub releases of the repository. Each release carries the whole package
-    /// (LanternEngine-*.zip; BloodbornePC-*.zip before beta 9.6), the launcher on its own ("Bloodborne Launcher.exe") and package.json,
+    /// (BBPC-*.zip; BloodbornePC-*.zip before beta 9.6), the launcher on its own ("Bloodborne Launcher.exe") and package.json,
     /// which names the engine build inside the package.
     ///
     /// When only the launcher changed, the exe alone is downloaded. When the engine changed (or the
     /// package has no package.json yet), the whole package is downloaded and copied over this one,
     /// keeping the player's settings, saves, mods and profiles. A running exe cannot be overwritten
     /// but can be renamed, so the launcher moves itself aside and is removed on the next start.
-    /// On Linux the update is always the whole package (LanternEngine-v&lt;version&gt;-linux-x64.tar.gz).
+    /// On Linux the update is always the whole package (BBPC-v&lt;version&gt;-linux-x64.tar.gz).
     ///
     /// Two channels: stable follows GitHub's latest release; beta also takes pre-releases, tagged
     /// v&lt;version&gt;-beta.&lt;n&gt;. A beta comes before the stable release of the same version.
     /// </summary>
     public static class Updater
     {
-        public const string Repository = "Awakenchan/LanternEngine";
+        public const string Repository = "SPETSNAZ-N75/BBPC";
         public static string ReleasesPage => $"https://github.com/{Repository}/releases";
 
         /// <summary>The engine build this launcher is made for (package.json "engine").</summary>
         public const string EngineId = "lantern-room17-0943";
 
-        public const string ExeName = "Lantern Engine.exe";
-        /// <summary>The launcher's name before 0.9.34 beta 8 (now a forwarder to ExeName).</summary>
+        public const string ExeName = "BBPC-Config.exe";
+        public const string PreviousExeName = "Lantern Engine.exe";
+        /// <summary>The older forwarder name, retained for package migration.</summary>
         public const string OldExeName = "Bloodborne Launcher.exe";
+        public static readonly string[] LegacyExeNames = { PreviousExeName, OldExeName };
         private const string PackageFile = "package.json";
 
         /// <summary>Files and folders of the player's that a package update never touches.</summary>
@@ -187,12 +189,12 @@ namespace BloodborneLauncher.Core
         }
 
         /// <summary>The release's package for this system: the Windows zip, or on Linux the tarball
-        /// (LanternEngine-v&lt;version&gt;-linux-x64.tar.gz, packaging/linux/build.sh).</summary>
+        /// (BBPC-v&lt;version&gt;-linux-x64.tar.gz, packaging/linux/build.sh).</summary>
         private static bool IsPackageAsset(string name) => OperatingSystem.IsLinux()
             ? name.EndsWith("-linux-x64.tar.gz", StringComparison.OrdinalIgnoreCase)
             : name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase);
 
-        /// <summary>The launcher's file in a package: "Lantern Engine.exe", on Linux "Lantern Engine".</summary>
+        /// <summary>The launcher's file in a package: "BBPC-Config.exe" on Windows, "BBPC-Config" on Linux.</summary>
         private static string LauncherFile => OperatingSystem.IsWindows() ? ExeName : Path.GetFileNameWithoutExtension(ExeName);
 
         private static Release? Parse(JsonElement root)
@@ -212,12 +214,11 @@ namespace BloodborneLauncher.Core
                              d.GetString() is { } sum && sum.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase)
                     ? sum[7..].ToLowerInvariant()
                     : null;
-                // GitHub stores "Lantern Engine.exe" as "Lantern.Engine.exe". A release before the
-                // rename has only the old name.
+                // Older releases used the legacy launcher names; new releases publish BBPC-Config.exe.
                 var spaced = name.Replace(".", " ").Replace(" exe", ".exe");
                 if (!OperatingSystem.IsLinux() &&
                     (spaced.Equals(ExeName, StringComparison.OrdinalIgnoreCase) ||
-                     (exe == null && spaced.Equals(OldExeName, StringComparison.OrdinalIgnoreCase))))
+                     (exe == null && LegacyExeNames.Any(old => spaced.Equals(old, StringComparison.OrdinalIgnoreCase)))))
                     (exe, exeSize, exeDigest) = (url, size, digest);
                 else if (IsPackageAsset(name) && zip == null)
                     (zip, zipSize, zipDigest) = (url, size, digest);
@@ -322,7 +323,7 @@ namespace BloodborneLauncher.Core
                 else
                     Extract(zip, unpacked, skipped);
                 var root = (Directory.GetFiles(unpacked, LauncherFile, SearchOption.AllDirectories).FirstOrDefault() ??
-                            (tarball ? null : Directory.GetFiles(unpacked, OldExeName, SearchOption.AllDirectories).FirstOrDefault())) is { } found
+                            (tarball ? null : LegacyExeNames.SelectMany(name => Directory.GetFiles(unpacked, name, SearchOption.AllDirectories)).FirstOrDefault())) is { } found
                     ? Path.GetDirectoryName(found)
                     : throw new InvalidOperationException($"The package has no {LauncherFile}.");
                 CopyPackage(root!, folder, self, skipped);
@@ -375,7 +376,7 @@ namespace BloodborneLauncher.Core
 
         private static Exception Blocked(string file, Exception e) => new InvalidOperationException(
             $"{e.Message}\n\nAn antivirus is most likely holding or removing {Path.GetFileName(file)}. Allow it (or the " +
-            "Lantern Engine folder) in the antivirus and update again.", e);
+            "BBPC folder) in the antivirus and update again.", e);
 
         private static void Extract(string zip, string to, List<string> skipped)
         {
@@ -511,7 +512,7 @@ namespace BloodborneLauncher.Core
 
 #if AVALONIA
         /// <summary>Whether this launcher can update itself: releases carry the Windows package and the
-        /// Linux one (LanternEngine-v&lt;version&gt;-linux-x64.tar.gz, with this launcher inside).</summary>
+        /// Linux one (BBPC-v&lt;version&gt;-linux-x64.tar.gz, with this launcher inside).</summary>
         public static bool Supported => OperatingSystem.IsWindows() || OperatingSystem.IsLinux();
 
 #endif

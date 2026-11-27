@@ -1,6 +1,6 @@
 # Our own code: replacing what came from other projects
 
-Lantern Engine is to be ours: everything adapted from another port or from community patches is
+BBPC is to be ours: everything adapted from another port or from community patches is
 replaced, one module at a time, by our own work. A project's credit comes off only once none of its
 code or patches is left in the build (its license requires the notice while they ship).
 
@@ -50,7 +50,7 @@ Hunter's Dream" once everything else is ours.
 
 **Done (2026-10-23).** All 61 community patches that shipped built in are remade as ours, under their old
 names so players' choices keep working. `engine/patches/Bloodborne.xml` holds 61 patches of our own
-(`Author="Lantern Engine"`), written by `tools/re/game_patches.py` from the 1.09 eboot: every site is found by
+(`Author="BBPC"`), written by `tools/re/game_patches.py` from the 1.09 eboot: every site is found by
 what the game's code does, each original byte is checked, and the caves are our own code (several of them
 in a block of unused executable memory, `0x3ABBDE2`-`0x3ABCDC6`, that no code or relocation reaches).
 `python tools/re/game_patches.py out/eboot.elf` checks the shipped file; `--write` rebuilds it, `--list`
@@ -105,14 +105,14 @@ WPF-UI, cpp-httplib, wepoll, the fonts. And The Hunter's Dream servers while we 
 
 ## After the parallel branches are merged
 
-1. **Lantern names for every switch.** The engine's ~415 `BB_*` environment variables become
+1. **BBPC names for every switch.** The engine's ~415 `BB_*` environment variables become
    `LANTERN_*`. The old names are still read for one release so existing launchers, scripts and
    players' setups keep working.
 2. **A toggle for every switch.** Each variable also gets a setting (`lantern.ini`, the launcher,
    the in-game overlay where it is live), so every option works both ways: variable or toggle.
 3. **Clean, sleek, optimized.** Dead switches and experiments that never shipped are removed, not
    renamed.
-4. **Then shadPS4.** The shadPS4-derived renderer and core are replaced or reduced to what Lantern
+4. **Then shadPS4.** The shadPS4-derived renderer and core are replaced or reduced to what BBPC
    needs, module by module, the same way as bbhost.
 
 ## Where it stands (2026-10-28)
@@ -139,7 +139,7 @@ Steps, in order:
 
 Compared with bbhost's render/next-13 branch:
 
-| | bbhost next-13 | Lantern 0.9.37 |
+| | bbhost next-13 | BBPC 0.9.37 |
 |---|---|---|
 | Game CPU code | native | native |
 | System libraries | their own, all 660 | mostly bbport's (16% ours) |

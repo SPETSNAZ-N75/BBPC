@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -65,7 +65,7 @@ namespace BloodborneLauncher.Core
             ["ui_navigation"] = "sidebar", // sidebar | tabs (Modern layout; Classic has the sidebar)
             ["ui_theme"] = "default",
             ["ui_theme_colour"] = "#C41E3A",
-            ["ui_background"] = "lantern", // lantern | lantern-orange | game | custom | none
+            ["ui_background"] = "none", // game | custom | none
             ["lantern_art_default"] = true,
             ["ui_background_image"] = "",
             ["ui_background_blur"] = "strong", // strong | light | off
@@ -126,6 +126,12 @@ namespace BloodborneLauncher.Core
                 if (saved != null)
                 {
                     (_data, _base) = SettingsFile.Layer(Defaults(), saved);
+                    // The upstream logo and its Discord application are not used by this modified fork.
+                    if (Str("app_icon") == "orange") _data["app_icon"] = "auto";
+                    if (Str("ui_background") is "lantern" or "lantern-orange") _data["ui_background"] = "none";
+                    if (Str("discord_status") == "lantern") _data["discord_status"] = "off";
+                    if (Str("discord_app") == "lantern") _data["discord_app"] = "own";
+                    if (Str("discord_picture") == "logo") _data["discord_picture"] = "url";
                     // Beta builds: textures kept up to 80% of the card (the 40% default evicted and
                     // reloaded hundreds a second on 6-8 GB cards); switched on once for older files.
                     // The marker is only ever written by a beta: "vram_budget_default_on" is in
@@ -135,7 +141,6 @@ namespace BloodborneLauncher.Core
                     if (!saved.ContainsKey("lantern_art_default"))
                     {
                         if (Str("app_icon") is "red" or "blue" or "j3loo") _data["app_icon"] = "auto";
-                        if (Str("ui_background") == "game") _data["ui_background"] = "lantern";
                         _data["ui_navigation"] = "sidebar";
                     }
                     if (Updater.CurrentBeta > 0 && !saved.ContainsKey("vram_budget_beta_on"))

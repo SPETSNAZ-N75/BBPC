@@ -314,7 +314,7 @@ FfxVkPortableResult ffxVkPortableUpscaleContextGetMemoryUsage(
     FfxVkPortableMemoryUsage* usage);
 
 /*
- * Lantern Engine: FSR 3.1's tuning constants (ffxFsr3UpscalerSetConstant), kept by the context
+ * BBPC: FSR 3.1's tuning constants (ffxFsr3UpscalerSetConstant), kept by the context
  * for the dispatches that follow.  The SDK's defaults: velocityFactor 1, reactivenessScale 1,
  * shadingChangeScale 1, accumulationAddedPerFrame 0.333, minDisocclusionAccumulation -0.333.
  */

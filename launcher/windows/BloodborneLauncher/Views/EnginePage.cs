@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Controls;
 using BloodborneLauncher.Core;
 using Wpf.Ui.Controls;
@@ -97,7 +97,7 @@ namespace BloodborneLauncher.Views
                     AddSwitch(item);
             }
             Group(L.T("About"));
-            Body.Children.Add(Text(L.T("Lantern Engine by Awaken (github.com/Awakenchan/LanternEngine). Free software under the GNU GPL v3 or later ") +
+            Body.Children.Add(Text(L.T("BBPC is a modified version based on Lantern Engine by Awaken (https://github.com/Awakenchan/LanternEngine). It is not an official Lantern Engine release. This modified version retains the upstream additional terms in NOTICE. Free software under the GNU GPL v3 or later ") +
                                    L.T("with additional terms: anything built on it must keep this credit. See NOTICE in the game's folder."), "Faint"));
             ShowChanged();
         }

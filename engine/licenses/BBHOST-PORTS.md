@@ -28,5 +28,5 @@ redirect in `scripts/online.py` (after bbhost's `src/hle/http.cpp`), and the lau
 servers see the client they expect.
 
 These portions are GPL-3.0-or-later. Copyright remains with the bbhost contributors, and
-Lantern Engine's additional terms (`NOTICE`) do not apply to them. Builds containing these
+the upstream project's additional terms (`NOTICE`) do not apply to them. Builds containing these
 portions are distributed under GPL-3.0-or-later (see `GPL-3.0.txt`).

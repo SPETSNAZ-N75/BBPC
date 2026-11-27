@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -112,8 +112,8 @@ namespace BloodborneLauncher.Views
             _gameIcon = gameCard.Icon;
             gameCard.ShowIcon = true;
             Add(gameCard);
-            ToggleRow(SymbolRegular.TextBulletListSquare24, L.T("Lantern menus in the game"),
-                L.T("The PC menus Lantern Engine adds to the game: the extra pages in System (PC graphics, controls, camera), the title ") +
+            ToggleRow(SymbolRegular.TextBulletListSquare24, L.T("BBPC menus in the game"),
+                L.T("The PC menus BBPC adds to the game: the extra pages in System (PC graphics, controls, camera), the title ") +
                 L.T("screen's entries and the Altar of Despair's rebirth. Off: only the game's own menus, as on PS4; the launcher and the ") +
                 L.T("overlay (Insert or L3 + R3) still change every setting. Takes effect at the next start"),
                 () => Ini.Get("pc_menus", "1") != "0", v => Ini.Set("pc_menus", v ? "1" : "0"));
@@ -302,7 +302,7 @@ namespace BloodborneLauncher.Views
             var exe = Path.Combine(Paths.PortDir, "Bloodborne.exe");
             if (!File.Exists(exe))
             {
-                Prompt.Tell(L.T("Add to Steam"), L.T("Bloodborne.exe is missing from the Lantern Engine folder: reinstall the package."));
+                Prompt.Tell(L.T("Add to Steam"), L.T("Bloodborne.exe is missing from the BBPC folder: reinstall the package."));
                 return;
             }
             if (SteamShortcut.SteamDir() is null)

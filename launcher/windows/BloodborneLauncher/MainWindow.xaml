@@ -5,8 +5,7 @@
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
                  xmlns:views="clr-namespace:BloodborneLauncher.Views"
-                 Title="Lantern Engine"
-                 Icon="app.ico"
+                 Title="BBPC"
                  Height="780" Width="1040"
                  MinHeight="560" MinWidth="820"
                  WindowStartupLocation="CenterScreen"
@@ -373,7 +372,7 @@
                 </Grid>
 
                 <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12" IsHitTestVisible="False">
-                    <Run Text="Lantern Engine" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                    <Run Text="BBPC" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                     <Run x:Name="TitlePage" Text="" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
                 </TextBlock>
 
@@ -418,7 +417,7 @@
             </Grid.RowDefinitions>
 
             <!-- Classic, and Modern with Settings › Navigation: Sidebar: the pages in groups (the hunt, how it
-                 looks, the workshop's mods and cheats, the Lantern Engine itself). -->
+                 looks, the workshop's mods and cheats, the BBPC itself). -->
             <Border x:Name="Sidebar" Grid.Column="0" Grid.RowSpan="2" Width="196" Visibility="Collapsed"
                     Background="{DynamicResource WindowBaseBrush}"
                     BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="0,0,1,0">

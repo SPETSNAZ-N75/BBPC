@@ -104,7 +104,7 @@ layout (set = 0, binding = 2, scalar) uniform TilingInfo {
     uint num_slices;
     uint num_mips;
     MipInfo mips[16];
-    // Lantern Engine: when tiling, only texels inside the image's extent (mip 0 width and height,
+    // BBPC: when tiling, only texels inside the image's extent (mip 0 width and height,
     // halved per mip) are written; the padding around them keeps what the output held. 0: all.
     uint extent_width;
     uint extent_height;

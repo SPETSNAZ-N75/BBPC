@@ -243,7 +243,7 @@ cp -f gpu-cache.accepted.id out/gpu-cache.accepted.id
 # $ORIGIN/gpu: packaged copies keep the library next to the binary without patching it.
 gpu=(-Lout/gpu -lbbgpu -Wl,-rpath,'$ORIGIN/gpu' -Wl,-rpath,"$PWD/out/gpu" -rdynamic)
 runtime=(src/host.c src/wait_stats.c src/blocked.c src/sys/*.c)
-sys_tests=(tests/sys_test_host.c src/sys/*.c)
+sys_tests=(tests/sys_test_host.c src/sys/*.c)
 no_dialog=(-include tests/no_dialog.h)
 link=(-no-pie)
 if [[ -n $windows ]]; then
@@ -258,9 +258,9 @@ if [[ -n $windows ]]; then
     link=(-Wl,--disable-dynamicbase,--disable-high-entropy-va -lwinmm -lws2_32 -lpsapi -flto=thin
           -Wl,--thinlto-cache-dir="$PWD/out/thinlto-cache" -Wl,--thinlto-jobs="${BB_JOBS:-all}"
           -Wl,--thinlto-cache-policy=cache_size_bytes=6g:prune_after=1209600s)
-    # Windows names the executables by this (firewall prompts, Task Manager): Lantern Engine.
-    llvm-windres src/lantern.rc -O coff -o out/lantern.res
-    link+=(out/lantern.res)
+    # Windows identifies the game engine process as BBPC (firewall prompts, Task Manager).
+    llvm-windres src/bbpc.rc -O coff -o out/bbpc.res
+    link+=(out/bbpc.res)
 fi
 # Third-party decoders: compiled once, without this project's -Werror policy.
 atrac9=(third_party/LibAtrac9/C/src/*.c)

@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -105,8 +105,8 @@ namespace BloodborneLauncher
                     Dispatcher.BeginInvoke(() => Prompt.Confirm(L.T("Switch layout"), L.T("The launcher restarts to change its layout."), L.T("Restart now")),
                         System.Windows.Threading.DispatcherPriority.ApplicationIdle);
                 ws.Log(Paths.IsPortDir(Paths.PortDir)
-                        ? L.F($"Lantern Engine ready. Engine: {Paths.PortDir}")
-                        : L.T("Lantern Engine ready. Choose the engine folder in Settings."),
+                        ? L.F($"BBPC ready. Engine: {Paths.PortDir}")
+                        : L.T("BBPC ready. Choose the engine folder in Settings."),
                     Paths.IsPortDir(Paths.PortDir) ? LogLevel.Good : LogLevel.Warn);
                 if (Updater.CleanOldFiles(ws.Settings, Paths.PortDir) is > 0 and var cleaned)
                     ws.Log(L.F($"Removed {cleaned} leftover files from older versions."), LogLevel.Step);
@@ -236,7 +236,7 @@ namespace BloodborneLauncher
             var ws = Workspace.Current;
             ws.Settings.Set("thanks_maximilian_dood", true);
             ws.SaveSoon();
-            Prompt.Tell(L.T("Thank you, Maximilian Dood!"), L.T("Thank you to Maximilian Dood for covering Lantern Engine.") + "\n\n" + L.T("Maximilian Dood, I'd love to reach out. My Discord is @awakenkn."));
+            Prompt.Tell(L.T("Thank you, Maximilian Dood!"), L.T("Thank you to Maximilian Dood for covering BBPC.") + "\n\n" + L.T("Maximilian Dood, I'd love to reach out. My Discord is @awakenkn."));
         }
 
         private void AskTestedSettings()
@@ -644,7 +644,7 @@ namespace BloodborneLauncher
 
             var answer = System.Windows.MessageBox.Show(this,
                 L.T("The game is still running. Stop it and close the launcher?"),
-                "Lantern Engine", MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
+                "BBPC", MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
             if (answer == MessageBoxResult.Cancel)
             {
                 e.Cancel = true;
@@ -1112,7 +1112,7 @@ namespace BloodborneLauncher
                         L.T("Windows or an antivirus would not let these through, so the old ones were kept:\n") +
                         string.Join("\n", skipped.Take(5)) +
                         L.T("\n\nThe game runs without them; online play may need ") +
-                        L.F($"them. Allow the Lantern Engine folder in the antivirus and update again, or take them from {Updater.ReleasesPage}"));
+                        L.F($"them. Allow the BBPC folder in the antivirus and update again, or take them from {Updater.ReleasesPage}"));
                 Application.Current.Shutdown();
             }
             catch (Exception ex)
@@ -1193,7 +1193,7 @@ namespace BloodborneLauncher
                 if (!Paths.IsPortDir(Paths.PortDir))
                 {
                     if (!Prompt.Confirm(L.T("Where is the engine?"),
-                            L.T("The launcher needs the Lantern Engine (the folder with run.py and bin\\bb-probe.exe). ") +
+                            L.T("The launcher needs the BBPC (the folder with run.py and bin\\bb-probe.exe). ") +
                             L.T("It is normally the folder the launcher came in."), L.T("Choose folder")))
                         return;
                     var dialog = new Microsoft.Win32.OpenFolderDialog { Title = L.T("Port folder (with Bloodborne.exe and run.py)") };
@@ -1344,7 +1344,7 @@ namespace BloodborneLauncher
                 var here = SavesFolder.Full(savesRoot);
                 var choice = Prompt.Choose(L.T("A different saves folder"),
                     L.F($"The last start played with the saves in {lastRoot}.\n\n") +
-                    L.F($"This start would use {here}: this copy of Lantern Engine's own folder, because the Saves page names no folder.\n\n") +
+                    L.F($"This start would use {here}: this copy of BBPC's own folder, because the Saves page names no folder.\n\n") +
                     L.T("\"Use the last folder\" keeps playing with the saves from the last start and sets it on the Saves page. \"Use this copy's folder\" plays with the saves here; the other folder stays as it is."),
                     L.T("Cancel"), L.T("Use this copy's folder"), L.T("Use the last folder"));
                 if (choice <= 0) return;

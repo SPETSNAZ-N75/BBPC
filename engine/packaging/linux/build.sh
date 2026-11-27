@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Linux package of the Lantern Engine: builds the engine (engine/build.sh) in the Ubuntu 24.04
+# Linux package of the BBPC: builds the engine (engine/build.sh) in the Ubuntu 24.04
 # environment of setup-ubuntu.sh (or the Dockerfile) and writes
-# engine/out/package/LanternEngine-v<version>-linux-x64.tar.gz.
+# engine/out/package/BBPC-v<version>-linux-x64.tar.gz.
 #
 #   packaging/linux/build.sh <version> [package-template folder] [launcher folder]
 #
-# The package mirrors the Windows one: the launcher ("Lantern Engine", the Avalonia launcher
+# The package mirrors the Windows one: the launcher ("BBPC-Config", the Avalonia launcher
 # published for linux-x64, when its folder is given), lantern.sh (starts the game from a terminal),
 # lantern.ini (shipped settings, also kept as engine/lantern.default.ini), and engine/ with run.sh,
 # its Python start scripts, the patches and FSR 4 shaders, and engine/out with bb-start, bb-probe,
@@ -24,7 +24,7 @@ export LDFLAGS=${LDFLAGS:--fuse-ld=lld}
 # The profiles in pgo/ come from Windows runs: built without one.
 BB_PGO=${BB_PGO:-off} bash build.sh
 
-root=out/package/LanternEngine
+root=out/package/BBPC
 bin=$root/engine/out
 rm -rf out/package
 mkdir -p "$bin/gpu"
@@ -65,16 +65,16 @@ find "$root" -name __pycache__ -prune -exec rm -rf {} +
 find "$root" -type d -exec chmod 755 {} +
 find "$root" -type f -exec chmod 644 {} +
 chmod 755 "$root/lantern.sh" "$root/engine/run.sh" "$bin"/bb-* "$bin"/gpu/*.so* "$root"/engine/scripts/*.py
-[[ ! -f "$root/Lantern Engine" ]] || chmod 755 "$root/Lantern Engine"
+[[ ! -f "$root/BBPC-Config" ]] || chmod 755 "$root/BBPC-Config"
 # Files checked out on Windows: the scripts need Unix line ends.
 find "$root" -type f \( -name '*.sh' -o -name '*.py' -o -name '*.ini' -o -name '*.txt' -o -name '*.json' \
     -o -name bb-start \) -exec sed -i 's/\r$//' {} +
 # The engine id is the Windows launcher's (Updater.EngineId), as build.ps1 writes it; BB_ENGINE_ID
 # when the launcher's source is not beside the engine.
-engine_id=${BB_ENGINE_ID:-$(sed -n 's/.*EngineId = "\([^"]*\)".*/\1/p' "$engine/../launcher/BloodborneLauncher/Core/Updater.cs" 2>/dev/null || true)}
+engine_id=${BB_ENGINE_ID:-$(sed -n 's/.*EngineId = "\([^"]*\)".*/\1/p' "$engine/../launcher/windows/BloodborneLauncher/Core/Updater.cs" 2>/dev/null || true)}
 printf '{ "version": "%s", "engine": "%s", "platform": "linux-x64" }\n' "$version" "${engine_id:-unknown}" \
     > "$root/package.json"
 
-archive=out/package/LanternEngine-v$version-linux-x64.tar.gz
-tar -C out/package -czf "$archive" LanternEngine
+archive=out/package/BBPC-v$version-linux-x64.tar.gz
+tar -C out/package -czf "$archive" BBPC
 echo "Package: $engine/$archive ($(du -h "$archive" | cut -f1))"

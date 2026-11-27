@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-only
  * Adapted from SpartanPort (https://github.com/FelipePrado0/SpartanPort).
- * Modified for Lantern Engine on 2026-10-31: MOVBE/BMI1/LZCNT only; F16C excluded.
+ * Modified for BBPC on 2026-10-31: MOVBE/BMI1/LZCNT only; F16C excluded.
  * The helper must be built with -mgeneral-regs-only: it runs inside guest code and
  * must preserve the guest's XMM/YMM register state. */
 #ifndef SPARTAN_ISA_EMULATE_H

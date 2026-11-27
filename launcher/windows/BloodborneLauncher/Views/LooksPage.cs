@@ -204,7 +204,7 @@ namespace BloodborneLauncher.Views
 
         private void Export(Looks.Look look)
         {
-            var dialog = new Microsoft.Win32.SaveFileDialog { Title = L.T("Save as file"), FileName = "Lantern look.json", Filter = L.T("Looks|*.json") };
+            var dialog = new Microsoft.Win32.SaveFileDialog { Title = L.T("Save as file"), FileName = "BBPC look.json", Filter = L.T("Looks|*.json") };
             if (dialog.ShowDialog() != true) return;
             var file = dialog.FileName;
             try

@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Controls;
 using BloodborneLauncher.Core;
 using Wpf.Ui.Controls;
@@ -43,14 +43,14 @@ namespace BloodborneLauncher.Views
             _role = ComboRow(SymbolRegular.Crown24, L.T("Role"), L.T("One player hosts, the others join the host's world"),
                 Choices.SeamlessRoles, () => Ini.Get("seamless_role", "guest"), v => { Ini.Set("seamless_role", v); ShowRoom(); });
             _connection = ComboRow(SymbolRegular.PlugConnected24, L.T("Connection"),
-                L.T("Server: Lantern's co-op server, nothing to set up. Direct P2P: no server, guests connect straight to the host's PC for the lowest latency; they need to reach it over the same network, a VPN such as Tailscale or Radmin, or a forwarded port"),
+                L.T("Server: the co-op server, nothing to set up. Direct P2P: no server, guests connect straight to the host's PC for the lowest latency; they need to reach it over the same network, a VPN such as Tailscale or Radmin, or a forwarded port"),
                 Choices.SeamlessConnections, () => Ini.Get("seamless_direct") == "1" ? "direct" : "server",
                 v => { Ini.Set("seamless_direct", v == "direct" ? "1" : "0"); ShowRoom(); });
             _directAddress = RowOf(TextRow(SymbolRegular.Globe24, L.T("Your address for guests"),
                 L.T("What guests connect to, written into your invite code: your VPN or public address. Empty: your address on this network"),
                 L.T("This network"), () => Ini.Get("seamless_direct_address"), v => Ini.Set("seamless_direct_address", v.Trim()), width: 220));
             _directPort = RowOf(TextRow(SymbolRegular.Router24, L.T("Direct port"),
-                L.T("TCP port of your direct room. Forward this one if guests come over the internet, and allow Lantern Engine if Windows asks"),
+                L.T("TCP port of your direct room. Forward this one if guests come over the internet, and allow BBPC if Windows asks"),
                 DirectPort, () => Ini.Get("seamless_direct_port"), v => Ini.Set("seamless_direct_port", v.Trim()), width: 120));
             _directHost = RowOf(TextRow(SymbolRegular.Globe24, L.T("Host's address"),
                 L.T("The host's address, or address:port. The invite code fills this in"),
@@ -72,7 +72,7 @@ namespace BloodborneLauncher.Views
                 L.T("Makes a new room with a new invite code; the old code stops working"),
                 SmallButton(L.T("New room"), SymbolRegular.ArrowSync24, (_, _) => NewRoom()), out _));
             _openRoom = RowOf(IniToggle(SymbolRegular.PeopleCommunity24, L.T("Open my room to visitors"),
-                L.T("While on, your game gives your room's invite code to Lantern's co-op server, and the Lantern event team can see it in Discord and join for surprise events, so your room is not private from them. Everyone in the room sees a line when a visitor joins, and you can Kick them. Nobody is moved: guests keep control of their own summons. Off or leaving takes the room off the list at once; New room retires a code they already saw"),
+                L.T("While on, your game gives your room's invite code to the co-op server, and the server event team can see it in Discord and join for surprise events, so your room is not private from them. Everyone in the room sees a line when a visitor joins, and you can Kick them. Nobody is moved: guests keep control of their own summons. Off or leaving takes the room off the list at once; New room retires a code they already saw"),
                 "coop_open_room"));
             foreach (var item in EngineSwitches.InGroup(EngineSwitches.Seamless))
                 ToggleRow(SymbolRegular.Eye24, item.Title, EngineSwitches.Describe(item), () => EngineSwitches.Get(S, item) == item.On,

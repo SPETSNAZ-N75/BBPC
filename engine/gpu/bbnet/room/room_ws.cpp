@@ -322,7 +322,7 @@ bool WebSocket::Connect(const std::string& text, int timeout_s, std::string& err
 
     const std::string request = "GET " + url.path + " HTTP/1.1\r\nHost: " + url.host +
                                 "\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: " + Base64(key.data(), key.size()) +
-                                "\r\nSec-WebSocket-Version: 13\r\nUser-Agent: LanternEngine\r\nX-Lantern-Room: " +
+                                "\r\nSec-WebSocket-Version: 13\r\nUser-Agent: BBPC\r\nX-Lantern-Room: " +
                                 std::to_string(kRoomProtocol) + DevHeader() + "\r\n\r\n";
     std::size_t sent = 0;
     bool closed = false;

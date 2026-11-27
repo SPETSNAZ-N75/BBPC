@@ -512,7 +512,7 @@ constexpr int SettingsReplaceAttempts = 5;
 constexpr int SettingsLockAttempts = 50;
 constexpr std::chrono::milliseconds SettingsRetryPause{2};
 constexpr std::size_t SettingsReadChunk = 4096;
-constexpr const char* SettingsHeader = "# Lantern Engine settings (in-game menu: Insert / L3+R3)";
+constexpr const char* SettingsHeader = "# BBPC settings (in-game menu: Insert / L3+R3)";
 
 constexpr int SaveRetryAttempts = 6;
 constexpr std::chrono::milliseconds SaveRetryFirstDelay{50};

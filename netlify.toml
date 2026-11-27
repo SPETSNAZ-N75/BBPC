@@ -5,6 +5,6 @@
 
 [[redirects]]
   from = "/*"
-  to = "https://awakenchan.github.io/LanternEngine/:splat"
+  to = "https://spetsnaz-n75.github.io/BBPC/:splat"
   status = 301
   force = true

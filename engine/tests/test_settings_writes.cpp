@@ -310,7 +310,7 @@ void AbsentFileGetsHeader(const fs::path& folder) {
     BbSettings::Load();
     Expect(BbSettings::SaveNow(), BbSettings::SaveResult::Written, "the save is written");
     const std::string after = ReadAll(file);
-    Require(after.rfind("# Lantern Engine settings", 0) == 0, "a new file starts with the header");
+    Require(after.rfind("# BBPC settings", 0) == 0, "a new file starts with the header");
     Require(after.find("\nupscaler=") != std::string::npos, "a new file has the engine keys");
     Require(!fs::exists(file.string() + ".bak"), "a new file has no .bak");
 }

@@ -267,7 +267,7 @@ int sys_file_configure(const char *game, const char *saves) {
         printf("Saves: the saves folder %s cannot be written (%s): the game cannot create or keep "
                "saves. Pick another saves folder in the launcher%s\n", user, strerror(errno),
 #ifdef _WIN32
-               ", or allow Lantern Engine in Windows Security > Ransomware protection > "
+               ", or allow BBPC in Windows Security > Ransomware protection > "
                "Controlled folder access"
 #else
                ""

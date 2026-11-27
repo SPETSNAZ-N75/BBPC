@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-only
  * Adapted from SpartanPort (https://github.com/FelipePrado0/SpartanPort).
- * Modified for Lantern Engine on 2026-10-31: MOVBE/BMI1/LZCNT only; F16C excluded. */
+ * Modified for BBPC on 2026-10-31: MOVBE/BMI1/LZCNT only; F16C excluded. */
 #include "isa_emulate.h"
 
 static unsigned char *isa_image;

@@ -28,7 +28,6 @@ namespace BloodborneLauncher.Core
         public static string? Problem(IniFile ini, LauncherSettings s) =>
             ini.Get("online_username").Contains('@') ? L.T("The account name is the name registered on the server, not an email address.")
             : ini.Get("online_username").Trim().Length == 0 ? L.T("Enter your SuperMedo account name on the Online page first.")
-            : s.OnlinePassword.Length == 0 ? L.T("Enter your SuperMedo account password on the Online page first.")
             : null;
 
         public static async Task<List<Online.Result>> CheckAsync()
