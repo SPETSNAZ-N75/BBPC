@@ -170,7 +170,7 @@ namespace BloodborneLauncher.Views
                 MaxHeight = 580,
                 Margin = new Thickness(20),
                 Padding = new Thickness(22, 20, 22, 18),
-                CornerRadius = new CornerRadius(16),
+                CornerRadius = new CornerRadius(0),
                 BorderThickness = new Thickness(1),
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 VerticalAlignment = VerticalAlignment.Stretch,
@@ -519,7 +519,7 @@ namespace BloodborneLauncher.Views
                 Child = grid,
                 Padding = new Thickness(14, 10, 14, 10),
                 Margin = new Thickness(0, 8, 0, 0),
-                CornerRadius = new CornerRadius(10),
+                CornerRadius = new CornerRadius(0),
                 BorderThickness = new Thickness(1),
                 Cursor = new Cursor(StandardCursorType.Hand),
             };

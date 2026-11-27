@@ -134,7 +134,7 @@ namespace BloodborneLauncher.Views
             var art = new Border
             {
                 Height = 128,
-                CornerRadius = new CornerRadius(8),
+                CornerRadius = new CornerRadius(0),
                 Background = new LinearGradientBrush
                 {
                     StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
@@ -197,7 +197,7 @@ namespace BloodborneLauncher.Views
                 Width = 196,
                 Margin = new Thickness(0, 0, 12, 12),
                 Padding = new Thickness(10),
-                CornerRadius = new CornerRadius(12),
+                CornerRadius = new CornerRadius(0),
                 BorderThickness = new Thickness(1),
                 Child = stack,
             };

@@ -115,7 +115,7 @@ namespace BloodborneLauncher.Views
                 Child = stack,
                 Tag = hit,
                 Padding = new Thickness(10, 6, 10, 6),
-                CornerRadius = new CornerRadius(6),
+                CornerRadius = new CornerRadius(0),
                 Background = Brushes.Transparent,
                 Cursor = new Cursor(StandardCursorType.Hand),
             };

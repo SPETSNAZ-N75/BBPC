@@ -120,7 +120,7 @@ namespace BloodborneLauncher.Views
             {
                 Width = 440,
                 Padding = new Thickness(24, 20, 24, 20),
-                CornerRadius = new CornerRadius(16),
+                CornerRadius = new CornerRadius(0),
                 BorderThickness = new Thickness(1),
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,

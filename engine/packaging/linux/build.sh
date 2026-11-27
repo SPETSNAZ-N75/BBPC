@@ -5,8 +5,9 @@
 #
 #   packaging/linux/build.sh <version> [package-template folder] [launcher folder]
 #
-# The package mirrors the Windows one: the launcher ("BBPC-Config", the Avalonia launcher
-# published for linux-x64, when its folder is given), lantern.sh (starts the game from a terminal),
+# The package holds: the launcher ("BBPC-Config", the Avalonia launcher
+# published for linux-x64, when its folder is given) and "BBPC", its windowless start with the
+# same settings, lantern.sh (starts the game from a terminal),
 # lantern.ini (shipped settings, also kept as engine/lantern.default.ini), and engine/ with run.sh,
 # its Python start scripts, the patches and FSR 4 shaders, and engine/out with bb-start, bb-probe,
 # its GPU library and SDL3. The player's system gives Vulkan, X11 or Wayland, Python 3 and
@@ -66,12 +67,13 @@ find "$root" -type d -exec chmod 755 {} +
 find "$root" -type f -exec chmod 644 {} +
 chmod 755 "$root/lantern.sh" "$root/engine/run.sh" "$bin"/bb-* "$bin"/gpu/*.so* "$root"/engine/scripts/*.py
 [[ ! -f "$root/BBPC-Config" ]] || chmod 755 "$root/BBPC-Config"
+[[ ! -f "$root/BBPC" ]] || chmod 755 "$root/BBPC"
 # Files checked out on Windows: the scripts need Unix line ends.
 find "$root" -type f \( -name '*.sh' -o -name '*.py' -o -name '*.ini' -o -name '*.txt' -o -name '*.json' \
     -o -name bb-start \) -exec sed -i 's/\r$//' {} +
 # The engine id is the Windows launcher's (Updater.EngineId), as build.ps1 writes it; BB_ENGINE_ID
 # when the launcher's source is not beside the engine.
-engine_id=${BB_ENGINE_ID:-$(sed -n 's/.*EngineId = "\([^"]*\)".*/\1/p' "$engine/../launcher/windows/BloodborneLauncher/Core/Updater.cs" 2>/dev/null || true)}
+engine_id=${BB_ENGINE_ID:-$(sed -n 's/.*EngineId = "\([^"]*\)".*/\1/p' "$engine/../launcher/windows/Core/Updater.cs" 2>/dev/null || true)}
 printf '{ "version": "%s", "engine": "%s", "platform": "linux-x64" }\n' "$version" "${engine_id:-unknown}" \
     > "$root/package.json"
 

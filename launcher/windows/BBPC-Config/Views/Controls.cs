@@ -84,7 +84,7 @@ namespace BloodborneLauncher.Views
 
         public InfoBar()
         {
-            CornerRadius = new CornerRadius(8);
+            CornerRadius = new CornerRadius(0);
             BorderThickness = new Thickness(1);
             Padding = new Thickness(14, 11, 14, 11);
             IsVisible = false;
@@ -149,7 +149,7 @@ namespace BloodborneLauncher.Views
     {
         public Card()
         {
-            CornerRadius = new CornerRadius(SettingRow.Classic ? 8 : 16);
+            CornerRadius = new CornerRadius(0);
             BorderThickness = new Thickness(1);
             Padding = new Thickness(16);
             this.SetResourceReference(BackgroundProperty, SettingRow.Classic ? "CardBackgroundFillColorDefaultBrush" : "GlassPaneBrush");

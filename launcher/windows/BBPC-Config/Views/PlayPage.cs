@@ -13,7 +13,8 @@ namespace BloodborneLauncher.Views
         private readonly InfoBar _problem;
         private readonly SettingRow _engineCard;
         private readonly TextBlock _savesHint;
-        private readonly TextBlock _gameHint, _dlcHint, _statGame, _statUpscaler, _statResolution, _statFps, _statVia;
+        private readonly TextBlock _gameHint, _dlcHint, _statGame, _statResolution, _statFps, _statVia;
+        private readonly TextBlock? _statUpscaler;
         private readonly SymbolIcon _gameIcon;
         private readonly AppButton _play, _resetDlc;
         private readonly TextBlock _playStatus;
@@ -27,7 +28,7 @@ namespace BloodborneLauncher.Views
             {
                 Margin = new Thickness(0, 14, 0, 0),
                 Padding = new Thickness(18, 16, 18, 16),
-                CornerRadius = new CornerRadius(SettingRow.Classic ? 8 : 16),
+                CornerRadius = new CornerRadius(0),
                 BorderThickness = new Thickness(1),
             };
             summary.SetResourceReference(Border.BackgroundProperty, "GlassPaneBrush");
@@ -35,7 +36,11 @@ namespace BloodborneLauncher.Views
             var stack = new StackPanel();
             var stats = new UniformGrid { Rows = 1 };
             stats.Children.Add(Stat(L.T("Game"), out _statGame));
-            stats.Children.Add(Stat(L.T("Upscaler"), out _statUpscaler));
+            if (OperatingSystem.IsWindows())
+            {
+                stats.Children.Add(Stat(L.T("Upscaler"), out var upscalerStat));
+                _statUpscaler = upscalerStat;
+            }
             stats.Children.Add(Stat(L.T("Output"), out _statResolution));
             stats.Children.Add(Stat(L.T("Frame rate"), out _statFps));
             stats.Children.Add(Stat(L.T("Trophies"), out _statVia));
@@ -241,7 +246,7 @@ namespace BloodborneLauncher.Views
 
         private void RefreshSummary()
         {
-            _statUpscaler.Text = Label(Choices.Upscalers, Ini.Get("upscaler"));
+            if (_statUpscaler != null) _statUpscaler.Text = Label(Choices.Upscalers, Ini.Get("upscaler"));
             var (outW, outH) = Choices.OutputSize(Ini.Get("output_res", "1920x1080"));
             _statResolution.Text = $"{outW} × {outH}";
             _statFps.Text = Label(Choices.FpsModes, GameEnvironment.Fps(S));

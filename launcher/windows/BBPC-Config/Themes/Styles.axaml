@@ -65,7 +65,7 @@
         <Setter Property="Background" Value="{DynamicResource PanelDeepBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="CornerRadius" Value="0" />
         <Setter Property="Padding" Value="12,10" />
         <Setter Property="IsReadOnly" Value="True" />
         <Setter Property="TextWrapping" Value="Wrap" />
@@ -83,7 +83,7 @@
         <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="CornerRadius" Value="0" />
         <Setter Property="Padding" Value="8,3" />
         <Setter Property="Margin" Value="0,2,6,2" />
     </Style>
@@ -101,7 +101,7 @@
     </Style>
 
     <Style Selector="Button, ComboBox, TextBox">
-        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="CornerRadius" Value="0" />
     </Style>
     <Style Selector="Button">
         <Setter Property="Padding" Value="11,5" />
@@ -145,7 +145,7 @@
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
-        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="CornerRadius" Value="0" />
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
         <Setter Property="HorizontalContentAlignment" Value="Left" />
     </Style>
@@ -219,7 +219,7 @@
         <Setter Property="Template">
             <ControlTemplate>
                 <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                        BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="5" Padding="7,0">
+                        BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="0" Padding="7,0">
                     <ContentPresenter Content="{TemplateBinding Content}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
             </ControlTemplate>
@@ -243,7 +243,7 @@
         <Setter Property="MinHeight" Value="24" />
         <Setter Property="FontSize" Value="12" />
         <Setter Property="Padding" Value="0,0,26,0" />
-        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="CornerRadius" Value="0" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="Background" Value="{DynamicResource PillTrackBrush}" />
@@ -272,7 +272,7 @@
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Template">
             <ControlTemplate>
-                <Border Background="{TemplateBinding Background}" CornerRadius="16" Padding="18,6" MinWidth="80">
+                <Border Background="{TemplateBinding Background}" CornerRadius="0" Padding="18,6" MinWidth="80">
                     <ContentPresenter Content="{TemplateBinding Content}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
             </ControlTemplate>
@@ -301,7 +301,7 @@
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Template">
             <ControlTemplate>
-                <Border Background="{TemplateBinding Background}" CornerRadius="5" Padding="{TemplateBinding Padding}">
+                <Border Background="{TemplateBinding Background}" CornerRadius="0" Padding="{TemplateBinding Padding}">
                     <ContentPresenter Content="{TemplateBinding Content}" VerticalAlignment="Center" />
                 </Border>
             </ControlTemplate>
@@ -323,7 +323,7 @@
         <Setter Property="FontSize" Value="12.5" />
         <Setter Property="Template">
             <ControlTemplate>
-                <Border Background="{TemplateBinding Background}" CornerRadius="15" Padding="{TemplateBinding Padding}">
+                <Border Background="{TemplateBinding Background}" CornerRadius="0" Padding="{TemplateBinding Padding}">
                     <ContentPresenter Content="{TemplateBinding Content}" VerticalAlignment="Center" />
                 </Border>
             </ControlTemplate>

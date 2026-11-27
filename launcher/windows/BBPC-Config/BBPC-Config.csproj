@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <OutputType>WinExe</OutputType>
+    <OutputType>Exe</OutputType>
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -11,17 +11,13 @@
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <StartupObject>BloodborneLauncher.Program</StartupObject>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <Version>0.9.9</Version>
+    <Version>1.0.0</Version>
     <PublishAot>true</PublishAot>
     <RuntimeFrameworkVersion>8.0.33</RuntimeFrameworkVersion>
     <IsAotCompatible>true</IsAotCompatible>
     <InvariantGlobalization>false</InvariantGlobalization>
     <OptimizationPreference>Speed</OptimizationPreference>
     <StripSymbols>true</StripSymbols>
-  </PropertyGroup>
-
-  <PropertyGroup Condition="$(RuntimeIdentifier.StartsWith('win')) Or ('$(RuntimeIdentifier)' == '' And '$(OS)' == 'Windows_NT')">
-    <ApplicationManifest>..\BloodborneLauncher\app.manifest</ApplicationManifest>
   </PropertyGroup>
 
   <ItemGroup>
@@ -33,34 +29,11 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="..\BloodborneLauncher\Core\**\*.cs" Link="Core\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\Core\**\*.cs" Link="Core\%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="..\Shared\SourceStamp.cs" Link="Core\SourceStamp.cs" />
-    <Compile Include="..\BloodborneLauncher\GlobalUsings.cs" Link="GlobalUsings.cs" />
-    <EmbeddedResource Include="..\BloodborneLauncher\Localization\*.json" LogicalName="BloodborneLauncher.Localization.%(Filename)%(Extension)" />
+    <Compile Include="..\GlobalUsings.cs" Link="GlobalUsings.cs" />
+    <EmbeddedResource Include="..\Localization\*.json" LogicalName="BloodborneLauncher.Localization.%(Filename)%(Extension)" />
     <AvaloniaResource Include="Assets\Fonts\*.ttf" />
   </ItemGroup>
-
-  <Target Name="BBPCNativeZip" AfterTargets="ResolvePackageAssets" Condition="$(RuntimeIdentifier.StartsWith('win'))">
-    <PropertyGroup>
-      <BBPCNativeDir>$(ProjectDir)$(IntermediateOutputPath)native-runtime\</BBPCNativeDir>
-    </PropertyGroup>
-    <ItemGroup>
-      <BBPCNative Include="@(NativeCopyLocalItems)" Condition="'%(Extension)' == '.dll'" />
-    </ItemGroup>
-    <RemoveDir Directories="$(BBPCNativeDir)" />
-    <Copy SourceFiles="@(BBPCNative)" DestinationFolder="$(BBPCNativeDir)files" />
-    <ZipDirectory SourceDirectory="$(BBPCNativeDir)files" DestinationFile="$(BBPCNativeDir)native.zip" Overwrite="true" />
-    <ItemGroup>
-      <EmbeddedResource Include="$(BBPCNativeDir)native.zip" LogicalName="native.zip" />
-    </ItemGroup>
-  </Target>
-
-
-
-  <Target Name="BBPCDropNativeFiles" AfterTargets="ComputeResolvedFilesToPublishList" Condition="$(RuntimeIdentifier.StartsWith('win'))">
-    <ItemGroup>
-      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.dll'" />
-    </ItemGroup>
-  </Target>
 
 </Project>

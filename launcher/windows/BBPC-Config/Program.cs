@@ -12,7 +12,6 @@ internal static class Program
     [STAThread]
     public static void Main(string[] args)
     {
-        NativeRuntime.Prepare();
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args, ShutdownMode.OnMainWindowClose);
     }
 
@@ -26,8 +25,6 @@ internal sealed class BBPCConfigApp : Application
     private static readonly string CrashLog = Path.Combine(Core.Paths.ConfigDir, "crash.log");
     private static bool _errorShown;
     public static int OldRuntimeRemoved { get; private set; }
-    public static int OldExtractsRemoved { get; private set; }
-    public static long OldExtractBytes { get; private set; }
 
     public override void Initialize()
     {
@@ -70,19 +67,12 @@ internal sealed class BBPCConfigApp : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             var args = desktop.Args ?? Array.Empty<string>();
-            // The launcher's new name (0.9.34 beta 8): once, before anything else (Windows packages only).
-            if (Core.LegacyLauncherRename.Run(args))
-            {
-                desktop.Shutdown();
-                return;
-            }
             if (HandOverToPackage(args))
             {
                 desktop.Shutdown();
                 return;
             }
             string[] failed = Array.Empty<string>();
-            RemoveOldLauncherExtracts();
             // An update to the engine\ layout: the old top-level engine folders go first.
             if (Core.Paths.DetectPortDir() is { } package)
             {
@@ -100,48 +90,6 @@ internal sealed class BBPCConfigApp : Application
         base.OnFrameworkInitializationCompleted();
     }
 
-    private static void RemoveOldLauncherExtracts()
-    {
-        if (!OperatingSystem.IsWindows() || System.Runtime.CompilerServices.RuntimeFeature.IsDynamicCodeSupported) return;
-        try
-        {
-            var bases = new[] { Environment.GetEnvironmentVariable("DOTNET_BUNDLE_EXTRACT_BASE_DIR"), Path.Combine(Path.GetTempPath(), ".net") }
-                .Where(b => !string.IsNullOrEmpty(b)).Select(b => Path.GetFullPath(b!)).Distinct(StringComparer.OrdinalIgnoreCase);
-            foreach (var root in bases)
-            {
-                foreach (var app in new[] { "BBPC-Config", "Lantern Engine", "Bloodborne Launcher" })
-                {
-                    var folder = Path.Combine(root, app);
-                    if (!Directory.Exists(folder)) continue;
-                    foreach (var version in Directory.GetDirectories(folder))
-                    {
-                        var files = Directory.GetFiles(version, "*", SearchOption.AllDirectories);
-                        if (files.Any(f => !Path.GetFileName(f).EndsWith("_cor3.dll", StringComparison.OrdinalIgnoreCase))) continue;
-                        var bytes = files.Sum(f => new FileInfo(f).Length);
-                        try
-                        {
-                            Directory.Delete(version, recursive: true);
-                            OldExtractsRemoved++;
-                            OldExtractBytes += bytes;
-                        }
-                        catch (Exception)
-                        {
-                        }
-                    }
-                    try
-                    {
-                        if (!Directory.EnumerateFileSystemEntries(folder).Any()) Directory.Delete(folder);
-                    }
-                    catch (Exception)
-                    {
-                    }
-                }
-            }
-        }
-        catch (Exception)
-        {
-        }
-    }
 
     private static void RemoveOldLauncherRuntime()
     {

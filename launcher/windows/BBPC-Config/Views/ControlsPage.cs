@@ -180,7 +180,7 @@ namespace BloodborneLauncher.Views
             var capturePad = new Border
             {
                 Height = 110,
-                CornerRadius = new CornerRadius(6),
+                CornerRadius = new CornerRadius(0),
                 BorderThickness = new Thickness(1),
                 Child = _captureBoxText,
                 Cursor = new Cursor(StandardCursorType.Hand),
@@ -227,7 +227,7 @@ namespace BloodborneLauncher.Views
             {
                 Width = 500,
                 Padding = new Thickness(22, 18, 22, 16),
-                CornerRadius = new CornerRadius(8),
+                CornerRadius = new CornerRadius(0),
                 BorderThickness = new Thickness(1),
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,

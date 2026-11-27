@@ -55,7 +55,7 @@ namespace BloodborneLauncher
         private readonly SymbolIcon _titlePlayIcon = new(SymbolRegular.Play24) { FontSize = 13, Margin = new Thickness(0, 0, 5, 0) };
         private readonly TextBlock _titlePlayText = new() { FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center };
         private readonly Border _sidebar = new() { Width = 196, IsVisible = false, BorderThickness = new Thickness(0, 0, 1, 0) };
-        private readonly Border _tabStrip = new() { HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 12, 0, 4), Padding = new Thickness(4), CornerRadius = new CornerRadius(20), BorderThickness = new Thickness(1) };
+        private readonly Border _tabStrip = new() { HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 12, 0, 4), Padding = new Thickness(4), CornerRadius = new CornerRadius(0), BorderThickness = new Thickness(1) };
         private readonly ContentControl _pageHost = new() { Focusable = false, HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch };
         private readonly Border _logPanel = new() { Height = 140, IsVisible = false, BorderThickness = new Thickness(0, 1, 0, 0) };
         private readonly ScrollViewer _logScroller = new() { VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, Padding = new Thickness(16, 8, 48, 8) };
@@ -64,7 +64,7 @@ namespace BloodborneLauncher
         private readonly TextBlock _savedText = new() { FontSize = 10.5, Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center };
         private readonly TextBlock _logCount = new() { FontSize = 10.5, Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center };
         private readonly TextBlock _versionText = new() { FontSize = 10.5, VerticalAlignment = VerticalAlignment.Center };
-        private readonly Border _searchResults = new() { HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Width = 420, Padding = new Thickness(4), CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1), IsVisible = false, ZIndex = 10 };
+        private readonly Border _searchResults = new() { HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Width = 420, Padding = new Thickness(4), CornerRadius = new CornerRadius(0), BorderThickness = new Thickness(1), IsVisible = false, ZIndex = 10 };
         private readonly StackPanel _searchList = new();
 
         // The tabs (Modern) and the sidebar's entries (Classic), by page.
@@ -198,13 +198,8 @@ namespace BloodborneLauncher
                     ? L.F($"BBPC ready. Engine: {Paths.PortDir}")
                     : L.T("BBPC ready. Choose the engine folder in Settings."),
                 Paths.IsPortDir(Paths.PortDir) ? LogLevel.Good : LogLevel.Warn);
-            if (NativeRuntime.UnpackedBytes > 0 && NativeRuntime.Folder != null)
-                ws.Log(L.F($"First start of this launcher version: unpacked the graphics libraries it carries (Skia, HarfBuzz and ANGLE, {NativeRuntime.UnpackedBytes / 1048576.0:0.#} MB) to {NativeRuntime.Folder}. Nothing is installed in Windows.") +
-                       (NativeRuntime.RemovedOld > 0 ? " " + L.T("The previous version's copy was removed.") : ""), LogLevel.Step);
             if (BBPCConfigApp.OldRuntimeRemoved > 0)
                 ws.Log(L.F($"Removed {BBPCConfigApp.OldRuntimeRemoved} files of the old launcher's .NET runtime from its folder: this launcher is native code and doesn't use them."), LogLevel.Step);
-            if (BBPCConfigApp.OldExtractsRemoved > 0)
-                ws.Log(L.F($"Removed {BBPCConfigApp.OldExtractsRemoved} copies of the old launcher's Windows libraries from the temp folder ({BBPCConfigApp.OldExtractBytes / 1048576.0:0.#} MB): each older version unpacked its own there, and this launcher doesn't use them."), LogLevel.Step);
             if (Updater.CleanOldFiles(ws.Settings, Paths.PortDir) is > 0 and var cleaned)
                 ws.Log(L.F($"Removed {cleaned} leftover files from older versions."), LogLevel.Step);
             Dispatcher.UIThread.Post(() =>
@@ -1039,7 +1034,6 @@ namespace BloodborneLauncher
             if (Paths.DetectPortDir() is { } package)
             {
                 AppIcon.SyncGameWindow(package, choice);
-                AppIcon.SyncShortcuts(package, choice);
             }
         }
 
@@ -1150,7 +1144,7 @@ namespace BloodborneLauncher
             {
                 // A pane over the backdrop, as the tab strip is.
                 _sidebar.Margin = new Thickness(12, 12, 0, 12);
-                _sidebar.CornerRadius = new CornerRadius(14);
+                _sidebar.CornerRadius = new CornerRadius(0);
                 _sidebar.BorderThickness = new Thickness(1);
                 _sidebar.SetResourceReference(Border.BackgroundProperty, "PillTrackBrush");
                 _sidebar.SetResourceReference(Border.BorderBrushProperty, "GlassPaneStrokeBrush");

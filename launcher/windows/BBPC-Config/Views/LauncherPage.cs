@@ -50,7 +50,7 @@ namespace BloodborneLauncher.Views
             this.SetResourceReference(BorderBrushProperty, Classic ? "CardStrokeColorDefaultBrush" : "GlassDividerBrush");
             if (Classic)
             {
-                CornerRadius = new CornerRadius(6);
+                CornerRadius = new CornerRadius(0);
                 Margin = new Thickness(0, 0, 0, 3);
             }
             PlainBackground();
@@ -217,7 +217,7 @@ namespace BloodborneLauncher.Views
 
         public Segmented(IReadOnlyList<Choice> choices, Func<Choice, bool>? enabled = null)
         {
-            CornerRadius = new CornerRadius(14);
+            CornerRadius = new CornerRadius(0);
             Padding = new Thickness(3);
             this.SetResourceReference(BackgroundProperty, "PillTrackBrush");
 
@@ -237,7 +237,7 @@ namespace BloodborneLauncher.Views
                 };
                 var item = new Border
                 {
-                    CornerRadius = new CornerRadius(11),
+                    CornerRadius = new CornerRadius(0),
                     Padding = new Thickness(8, 5, 8, 5),
                     Child = label,
                     Cursor = new Cursor(StandardCursorType.Hand),
@@ -420,7 +420,7 @@ namespace BloodborneLauncher.Views
                     box = new StackPanel { Margin = new Thickness(0, -1, 0, 0) };
                     var frame = new Border
                     {
-                        CornerRadius = new CornerRadius(16),
+                        CornerRadius = new CornerRadius(0),
                         BorderThickness = new Thickness(1),
                         ClipToBounds = true, // to the rounded shape: the first row's divider stays inside the corners
                         Child = box,

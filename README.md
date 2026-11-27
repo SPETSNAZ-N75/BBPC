@@ -1,6 +1,6 @@
 # BBPC
 
-BBPC is a modified Bloodborne PC project for Windows and Linux, based on the upstream engine and launcher code. It runs your own legal copy of Bloodborne (CUSA03173, update 1.09); the game's code runs natively on your CPU and its graphics are translated to Vulkan.
+BBPC is a modified Bloodborne PC project for Linux, based on the upstream engine and launcher code. It runs your own legal copy of Bloodborne (CUSA03173, update 1.09); the game's code runs natively on your CPU and its graphics are translated to Vulkan.
 
 **No game files are included.** You need your own legal copy of Bloodborne, dumped from your own PS4.
 
@@ -9,8 +9,30 @@ BBPC is a modified Bloodborne PC project for Windows and Linux, based on the ups
 ## Install
 
 1. Download the appropriate archive from [BBPC Releases](https://github.com/SPETSNAZ-N75/BBPC/releases) and extract it.
-2. Run `BBPC-Config.exe` on Windows or `BBPC-Config` on Linux; select your game folder (the one with `eboot.bin`).
-3. Press **Play**. From a Linux terminal, the game can also be started with `./lantern.sh /path/to/CUSA03173`.
+2. Run `BBPC-Config` and select your game folder (the one with `eboot.bin`).
+3. Press **Play**. Later starts can skip the window: `./BBPC` starts the game with the same settings (handy for a Steam shortcut), and `./lantern.sh /path/to/CUSA03173` starts it from a terminal.
+
+### Build from source
+
+Both Linux binaries are built by one script. It needs the .NET 8 SDK; NativeAOT also needs `clang` and `zlib1g-dev` (Ubuntu/Debian: `sudo apt install clang zlib1g-dev`).
+
+```bash
+cd launcher/windows
+./BBPC-Config/publish-linux.sh /path/to/output 1.0.0
+```
+
+That folder then holds two self-contained executables:
+
+- `BBPC-Config` — the configuration tool (the Avalonia launcher).
+- `BBPC` — the windowless start: the Play button without the launcher window, using the settings `BBPC-Config` saved.
+
+Copy both into the game folder (beside `lantern.sh` and `engine/`) and run `chmod +x BBPC-Config BBPC`, or give that folder as the third argument to the package build, which puts both into the Linux archive:
+
+```bash
+engine/packaging/linux/build.sh <version> <package-template> <folder with BBPC-Config and BBPC>
+```
+
+The publish script first copies the launcher's shared sources to `~/bbpc-config-build`; set `BBPC_CONFIG_TREE` to keep them elsewhere.
 
 ## Credits
 

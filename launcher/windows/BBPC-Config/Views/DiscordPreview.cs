@@ -30,7 +30,7 @@ namespace BloodborneLauncher.Views
         public DiscordPreview()
         {
             Background = Card;
-            CornerRadius = new CornerRadius(8);
+            CornerRadius = new CornerRadius(0);
             Padding = new Thickness(14);
             Margin = new Thickness(0, 6, 0, 10);
             MaxWidth = 420;
@@ -82,7 +82,7 @@ namespace BloodborneLauncher.Views
             {
                 var button = new Border
                 {
-                    Background = ButtonFill, CornerRadius = new CornerRadius(4), Padding = new Thickness(0, 6, 0, 6),
+                    Background = ButtonFill, CornerRadius = new CornerRadius(0), Padding = new Thickness(0, 6, 0, 6),
                     Margin = new Thickness(0, 0, 0, 6),
                     Child = new TextBlock { Text = label, Foreground = Bright, FontSize = 13, HorizontalAlignment = HorizontalAlignment.Center },
                 };

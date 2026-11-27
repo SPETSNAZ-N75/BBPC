@@ -10,9 +10,9 @@ BEGIN
   BEGIN
     BLOCK "040904B0"
     BEGIN
-      VALUE "FileDescription", "Lantern Engine"
-      VALUE "ProductName", "Lantern Engine"
-      VALUE "CompanyName", "Lantern Engine"
+      VALUE "FileDescription", "BBPC"
+      VALUE "ProductName", "BBPC"
+      VALUE "CompanyName", "BBPC"
     END
   END
   BLOCK "VarFileInfo"
