@@ -11,3 +11,4 @@ dist/
 .idea/
 .avalonia-build-tasks/
 launcher/windows/install.txt
+engine/tools/isa-scan/target/
