@@ -15,8 +15,16 @@ if [[ ${1:-} == --game-dir ]]; then
 fi
 export BB_PREBUILT=1
 export BB_DATA_DIR=${BB_DATA_DIR:-$package}
-export BB_CONFIG=${BB_CONFIG:-$BB_DATA_DIR/lantern.ini}
-[[ -f $BB_CONFIG ]] || cp "$engine/lantern.default.ini" "$BB_CONFIG"
+if [[ -z ${BB_CONFIG:-} ]]; then
+    export BB_CONFIG=$BB_DATA_DIR/BBPC.ini
+    # Settings were lantern.ini before 1.0.1: keep them rather than start over.
+    if [[ ! -f $BB_CONFIG ]]; then
+        for legacy in "$BB_DATA_DIR/lantern.ini" "$BB_DATA_DIR/bbport.ini"; do
+            if [[ -f $legacy ]]; then cp "$legacy" "$BB_CONFIG"; break; fi
+        done
+    fi
+fi
+[[ -f $BB_CONFIG || ! -f $engine/BBPC.default.ini ]] || cp "$engine/BBPC.default.ini" "$BB_CONFIG"
 # The shader and pipeline caches in user/cache, as bb-start.exe keeps them on Windows.
 export BB_GPU_USER_DIR=${BB_GPU_USER_DIR:-$BB_DATA_DIR/user}
 mkdir -p "$BB_GPU_USER_DIR"

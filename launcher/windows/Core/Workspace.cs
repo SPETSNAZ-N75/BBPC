@@ -10,9 +10,9 @@ namespace BloodborneLauncher.Core
     public enum LogLevel { Info, Step, Good, Warn, Bad }
 
     /// <summary>
-    /// The launcher's shared state: settings, lantern.ini, the game process and its output, and the
+    /// The launcher's shared state: settings, BBPC.ini, the game process and its output, and the
     /// activity log. Every edit calls SaveSoon, so nothing waits for the window to close and an
-    /// in-game change to lantern.ini is only overwritten by a change made here.
+    /// in-game change to BBPC.ini is only overwritten by a change made here.
     /// </summary>
     public sealed class Workspace
     {
@@ -176,9 +176,9 @@ namespace BloodborneLauncher.Core
         private void ReportOnlineMigration(OnlineSettings.IniMigrationResult result)
         {
             if (result.State == OnlineSettings.IniMigration.Migrated)
-                Log(L.T("The SuperMedo and shadNet online settings were removed from lantern.ini: online play is The Hunter's Dream's or seamless co-op."), LogLevel.Info);
+                Log(L.T("The SuperMedo and shadNet online settings were removed from BBPC.ini: online play is The Hunter's Dream's or seamless co-op."), LogLevel.Info);
             else if (result.State is OnlineSettings.IniMigration.Unreadable or OnlineSettings.IniMigration.WriteFailed)
-                Log(L.F($"lantern.ini could not be updated for this version's online settings ({result.Detail}); it is tried again at the next start."), LogLevel.Warn);
+                Log(L.F($"BBPC.ini could not be updated for this version's online settings ({result.Detail}); it is tried again at the next start."), LogLevel.Warn);
         }
 
         private bool _settingsRedraw;
@@ -277,7 +277,7 @@ namespace BloodborneLauncher.Core
                 else if (!_iniWarned)
                 {
                     _iniWarned = true;
-                    Log("lantern.ini not written: the engine folder is not set (Settings › BBPC).", LogLevel.Warn);
+                    Log("BBPC.ini not written: the engine folder is not set (Settings › BBPC).", LogLevel.Warn);
                 }
                 Saved?.Invoke();
             }

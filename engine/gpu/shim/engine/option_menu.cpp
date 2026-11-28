@@ -497,7 +497,7 @@ void Tick() {
     }
     if (changed) {
         BbSettings::Save();
-        host_log("pc-options: a System option changed; saved to lantern.ini");
+        host_log("pc-options: a System option changed; saved to BBPC.ini");
     }
 }
 }

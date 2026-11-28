@@ -23,7 +23,7 @@ class RestartResolutionTests(unittest.TestCase):
             struct.pack_into('<IIQQQQQQ', elf, 64, 1, 0, 0, 0, 0, 0, 0x6000000, 0)
             (out / 'eboot.elf').write_bytes(elf)
             (data / 'eboot.bin').touch()
-            config = data / 'lantern.ini'
+            config = data / 'BBPC.ini'
             config.write_text('upscaler=fsr3\npreset=1\noutput_res=1280x720\n' + ini_extra)
             if caps is not None:
                 tool = data / 'bb-gpu-capabilities'

@@ -108,7 +108,7 @@ WPF-UI, cpp-httplib, wepoll, the fonts. And The Hunter's Dream servers while we 
 1. **BBPC names for every switch.** The engine's ~415 `BB_*` environment variables become
    `LANTERN_*`. The old names are still read for one release so existing launchers, scripts and
    players' setups keep working.
-2. **A toggle for every switch.** Each variable also gets a setting (`lantern.ini`, the launcher,
+2. **A toggle for every switch.** Each variable also gets a setting (`BBPC.ini`, the launcher,
    the in-game overlay where it is live), so every option works both ways: variable or toggle.
 3. **Clean, sleek, optimized.** Dead switches and experiments that never shipped are removed, not
    renamed.

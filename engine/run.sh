@@ -66,7 +66,7 @@ original_game=$game
 first_layers=()
 while IFS= read -r layer; do
     [[ -z $layer ]] || first_layers+=(--first-layer "$layer")
-done < <("$PYTHON" scripts/first_layers.py "$game" --engine . --data "$data" --config "${BB_CONFIG:-lantern.ini}" \
+done < <("$PYTHON" scripts/first_layers.py "$game" --engine . --data "$data" --config "${BB_CONFIG:-BBPC.ini}" \
     --patches "${BB_PATCHES_CONFIG:-$data/patches.json}")
 game=$("$PYTHON" scripts/mods.py "$game" --out "$out" "${first_layers[@]}" \
     --mods-dir "${BB_MODS_DIR:-$data/mods}" --config "${BB_MODS_CONFIG:-$data/mods.json}" \

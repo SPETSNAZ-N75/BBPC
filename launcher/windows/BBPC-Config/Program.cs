@@ -162,7 +162,7 @@ internal sealed class BBPCConfigApp : Application
     /// so they were swapped. Fixed once, and only while both are still those shipped values.</summary>
     private static void FixShippedMouseBinds(string package)
     {
-        var ini = new Core.IniFile(Path.Combine(package, "lantern.ini"));
+        var ini = new Core.IniFile(Path.Combine(package, "BBPC.ini"));
         ini.Load();
         if (ini.LastRead != Core.TextState.Read) return;
         if (ini.Raw("bind.lock_on") != "Mouse3" || ini.Raw("bind.strong_attack") != "Mouse2") return;
@@ -174,7 +174,7 @@ internal sealed class BBPCConfigApp : Application
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            System.Diagnostics.Trace.TraceWarning($"lantern.ini: the shipped mouse binds were not swapped ({e.Message}); the next start tries again");
+            System.Diagnostics.Trace.TraceWarning($"BBPC.ini: the shipped mouse binds were not swapped ({e.Message}); the next start tries again");
         }
     }
 

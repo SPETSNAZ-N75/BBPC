@@ -9,7 +9,7 @@ frame as DLSS. XeSS Frame Generation is D3D12 only and not used. See docs/xess.m
 
 `upscaler=fsr` / `BB_UPSCALER=fsr` runs AMD's own signed Vulkan upscaler from the FSR SDK 2.4.0
 (`vk_fsr_sdk.cpp`). It is the single FSR entry of the Windows launcher and the default of the
-shipped `lantern.ini`; saved `fsr3` and `fsr4` become `fsr` when the Graphics page opens, and so
+shipped `BBPC.ini`; saved `fsr3` and `fsr4` become `fsr` when the Graphics page opens, and so
 does `fsr411` on AMD GPUs.
 
 **What runs where.** The SDK chooses the version and the model by itself; the engine creates the

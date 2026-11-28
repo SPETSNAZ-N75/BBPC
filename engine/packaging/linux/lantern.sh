@@ -6,7 +6,7 @@
 #
 # The game folder holds the game's files (eboot.bin, sce_module, ...): the first argument, else
 # BB_GAME_DIR, else the last one used, else CUSA03173 next to this folder or inside it.
-# Settings are lantern.ini here (the in-game menu: Insert or L3+R3); saves, mods and logs stay in
+# Settings are BBPC.ini here (the in-game menu: Insert or L3+R3); saves, mods and logs stay in
 # this folder too.
 set -euo pipefail
 here=$(cd -- "$(dirname -- "$0")" && pwd)

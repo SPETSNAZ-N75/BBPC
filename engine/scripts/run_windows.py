@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Windows counterpart of run.sh: prepare the game image, compile the patches and start
-out/bb-probe.exe. Same environment variables and lantern.ini settings as run.sh.
+out/bb-probe.exe. Same environment variables and BBPC.ini settings as run.sh.
 
     run.bat [--game-dir DIR] [bb-probe options...]
 
@@ -237,12 +237,15 @@ def main():
     except (OSError, ValueError):
         pass
     out.mkdir(parents=True, exist_ok=True)
-    if not (data / 'lantern.ini').exists() and (data / 'bbport.ini').exists():
-        try:
-            shutil.copy2(data / 'bbport.ini', data / 'lantern.ini')
-        except OSError:
-            pass
-    os.environ.setdefault('BB_CONFIG', str(data / 'lantern.ini'))
+    if not (data / 'BBPC.ini').exists():
+        for legacy in ('lantern.ini', 'bbport.ini'):
+            if (data / legacy).exists():
+                try:
+                    shutil.copy2(data / legacy, data / 'BBPC.ini')
+                except OSError:
+                    pass
+                break
+    os.environ.setdefault('BB_CONFIG', str(data / 'BBPC.ini'))
     config = Path(os.environ['BB_CONFIG'])
     from online import configure_online, read_settings
     try:

@@ -1,6 +1,6 @@
 # Intel XeSS (2026-11-01)
 
-`upscaler=xess` in `lantern.ini` (the menu's Upscaler > XeSS (Intel), the launcher's Graphics page)
+`upscaler=xess` in `BBPC.ini` (the menu's Upscaler > XeSS (Intel), the launcher's Graphics page)
 runs Intel XeSS Super Resolution (XeSS-SR) from Intel's XeSS SDK 3.0.2 (`vk_xess.cpp`). Windows only.
 XeSS Frame Generation and multi frame generation are not in it: see "Frame generation" below.
 
@@ -70,7 +70,7 @@ choices. To revisit when Intel ships a Vulkan XeSS-FG.
 
 ## Settings
 
-| `lantern.ini` | Env | Values | Live |
+| `BBPC.ini` | Env | Values | Live |
 |---|---|---|---|
 | `upscaler` | `BB_UPSCALER` | `xess` (with the others) | yes, once the library loaded at start |
 | | `BB_XESS_DIR` | the folder with libxess.dll (default `engine/xess`) | start |

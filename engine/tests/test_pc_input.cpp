@@ -366,6 +366,6 @@ int main() {
     Rebinding();
     MouseCameraTurn();
     assert(PadActions() == 0);
-    std::puts("PC input: PASS (defaults, movement and walking, buttons and touchpad, lantern.ini values, modifiers, "
+    std::puts("PC input: PASS (defaults, movement and walking, buttons and touchpad, BBPC.ini values, modifiers, "
               "rebinding, the mouse camera's turn, controller dodge/backstep/sprint)");
 }

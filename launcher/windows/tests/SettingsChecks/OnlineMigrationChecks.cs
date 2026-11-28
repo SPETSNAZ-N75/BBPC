@@ -18,8 +18,8 @@ static class OnlineMigrationChecks
             "online_p2p_port=3658\nseamless_enabled=0\n";
         const string migrated = "# Lantern Engine settings\nupscaler=fsr\nonline_enabled=1\nonline_pool=\n" +
             "# online_host=kept comment\nonline_p2p_port=3658\nseamless_enabled=0\n";
-        Require(OnlineSettings.MigrateIni(superMedo) == migrated, "A saved SuperMedo choice and the shadNet keys leave lantern.ini, the rest stays");
-        Require(OnlineSettings.MigrateIni(migrated) is null, "A migrated lantern.ini is left alone");
+        Require(OnlineSettings.MigrateIni(superMedo) == migrated, "A saved SuperMedo choice and the shadNet keys leave BBPC.ini, the rest stays");
+        Require(OnlineSettings.MigrateIni(migrated) is null, "A migrated BBPC.ini is left alone");
         Require(OnlineSettings.MigrateIni("online_game_api=srv.shadps4.net:31315\nonline_enabled=1") == "online_enabled=1",
             "The old public shadNet game API goes too");
         Require(OnlineSettings.MigrateIni("online_game_api=https://game.example/\nonline_enabled=1") is null,
@@ -32,22 +32,22 @@ static class OnlineMigrationChecks
 
         var folder = Path.Combine(root, "online-migration");
         Directory.CreateDirectory(folder);
-        var ini = Path.Combine(folder, "lantern.ini");
-        Require(OnlineSettings.MigrateIniFile(ini).State == OnlineSettings.IniMigration.Absent, "A missing lantern.ini is absent, not written");
-        Require(!File.Exists(ini), "Nothing is created for a missing lantern.ini");
+        var ini = Path.Combine(folder, "BBPC.ini");
+        Require(OnlineSettings.MigrateIniFile(ini).State == OnlineSettings.IniMigration.Absent, "A missing BBPC.ini is absent, not written");
+        Require(!File.Exists(ini), "Nothing is created for a missing BBPC.ini");
 
         File.WriteAllText(ini, superMedo);
         using (new FileStream(ini, FileMode.Open, FileAccess.Read, FileShare.None))
         {
             var held = OnlineSettings.MigrateIniFile(ini);
-            Require(held.State == OnlineSettings.IniMigration.Unreadable && held.Detail.Length > 0, "A lantern.ini that cannot be read is reported unreadable");
+            Require(held.State == OnlineSettings.IniMigration.Unreadable && held.Detail.Length > 0, "A BBPC.ini that cannot be read is reported unreadable");
         }
-        Require(File.ReadAllText(ini) == superMedo, "An unreadable lantern.ini is not written over");
+        Require(File.ReadAllText(ini) == superMedo, "An unreadable BBPC.ini is not written over");
 
         var result = OnlineSettings.MigrateIniFile(ini);
-        Require(result.State == OnlineSettings.IniMigration.Migrated, "A readable SuperMedo lantern.ini is migrated: " + result.Detail);
-        Require(File.ReadAllText(ini) == migrated, "The migrated lantern.ini holds the kept lines");
-        Require(File.ReadAllText(ini + ".bak") == superMedo, "The previous lantern.ini is kept as .bak");
+        Require(result.State == OnlineSettings.IniMigration.Migrated, "A readable SuperMedo BBPC.ini is migrated: " + result.Detail);
+        Require(File.ReadAllText(ini) == migrated, "The migrated BBPC.ini holds the kept lines");
+        Require(File.ReadAllText(ini + ".bak") == superMedo, "The previous BBPC.ini is kept as .bak");
         Require(!Directory.EnumerateFiles(folder, "*.tmp").Any(), "No temporary file is left");
         Require(OnlineSettings.MigrateIniFile(ini).State == OnlineSettings.IniMigration.Unchanged, "A second start changes nothing");
 
@@ -59,8 +59,8 @@ static class OnlineMigrationChecks
         try
         {
             var refused = OnlineSettings.MigrateIniFile(ini);
-            Require(refused.State == OnlineSettings.IniMigration.WriteFailed, "A lantern.ini that cannot be replaced is reported: " + refused.State);
-            Require(File.ReadAllText(ini) == superMedo, "A failed replace leaves the old lantern.ini");
+            Require(refused.State == OnlineSettings.IniMigration.WriteFailed, "A BBPC.ini that cannot be replaced is reported: " + refused.State);
+            Require(File.ReadAllText(ini) == superMedo, "A failed replace leaves the old BBPC.ini");
             Require(!Directory.EnumerateFiles(folder, "*.tmp").Any(), "A failed replace removes its temporary file");
         }
         finally
@@ -85,24 +85,24 @@ static class OnlineMigrationChecks
         {
             var held = OnlineSettings.MigrateIniOnce(first, onceIni);
             Require(held.State == OnlineSettings.IniMigration.Unreadable && !first.Bool(OnlineSettings.MigratedMarker),
-                "An unreadable lantern.ini leaves the marker unset, so the next start tries again");
+                "An unreadable BBPC.ini leaves the marker unset, so the next start tries again");
         }
         var pass = OnlineSettings.MigrateIniOnce(first, onceIni);
         Require(pass.State == OnlineSettings.IniMigration.Migrated && first.Bool(OnlineSettings.MigratedMarker),
-            "The first start migrates lantern.ini and sets the marker: " + pass.State);
+            "The first start migrates BBPC.ini and sets the marker: " + pass.State);
         Require(File.ReadAllText(onceIni) == migrated, "The first pass leaves the kept lines");
         File.WriteAllText(onceIni, superMedo);
         Require(OnlineSettings.MigrateIniOnce(first, onceIni).State == OnlineSettings.IniMigration.AlreadyDone,
-            "With the marker set lantern.ini is not scanned again");
+            "With the marker set BBPC.ini is not scanned again");
         Require(File.ReadAllText(onceIni) == superMedo, "The marked pass writes nothing");
 
         var fresh = new LauncherSettings();
         Require(OnlineSettings.MigrateIniOnce(fresh, Path.Combine(folder, "missing.ini")).State == OnlineSettings.IniMigration.Absent &&
-                fresh.Bool(OnlineSettings.MigratedMarker), "A missing lantern.ini settles the migration");
+                fresh.Bool(OnlineSettings.MigratedMarker), "A missing BBPC.ini settles the migration");
         var tidy = new LauncherSettings();
         File.WriteAllText(onceIni, migrated);
         Require(OnlineSettings.MigrateIniOnce(tidy, onceIni).State == OnlineSettings.IniMigration.Unchanged &&
-                tidy.Bool(OnlineSettings.MigratedMarker), "A lantern.ini without shadNet keys settles the migration");
+                tidy.Bool(OnlineSettings.MigratedMarker), "A BBPC.ini without shadNet keys settles the migration");
 
         var hunter = new LauncherSettings();
         hunter.Set("hd_token", "token");

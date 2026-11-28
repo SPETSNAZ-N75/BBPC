@@ -22,7 +22,7 @@ internal static class Program
                 "Usage: BBPC\n" +
                 "\n" +
                 "The engine folder, launch method and every engine option come from the configuration\n" +
-                "tool (its settings and lantern.ini): change them there. The game's output is printed\n" +
+                "tool (its settings and BBPC.ini): change them there. The game's output is printed\n" +
                 "here, its exit code is returned, and Ctrl+C stops the game.\n");
             return 0;
         }

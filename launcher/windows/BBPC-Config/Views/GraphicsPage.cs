@@ -9,7 +9,7 @@ namespace BloodborneLauncher.Views
     {
         private readonly SettingRow _glowSizeCard;
 
-        public GraphicsPage() : base(L.T("Graphics"), L.T("Stored in lantern.ini."))
+        public GraphicsPage() : base(L.T("Graphics"), L.T("Stored in BBPC.ini."))
         {
             Add(Card(SymbolRegular.Gauge24, L.T("Best settings for this PC"), Hardware.Detect().Summary,
                 SmallButton(L.T("Recommend…"), SymbolRegular.Sparkle24, (_, _) => MainWindow.Instance!.OfferBestSettings(firstRun: false)), out _));

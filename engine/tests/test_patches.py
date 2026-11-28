@@ -577,9 +577,9 @@ class HeapPoolTests(unittest.TestCase):
                 '<Line Type="bytes32" Address="0x02196A6B" Value="0x000A00B8"/>'
                 '<Line Type="bytes" Address="0x04B36DDA" Value="00f7"/></PatchList></Metadata></Patch>')
         (root / 'patches.json').write_text(json.dumps({'enabled': ['community.xml/Wide']}))
-        (root / 'lantern.ini').write_text('')
+        (root / 'BBPC.ini').write_text('')
         subprocess.run([sys.executable, str(ROOT / 'scripts/patches.py'), '--xml', str(root / 'xml/Bloodborne.xml'),
-                        '--out', str(root / 'out'), '--fps', '30', '--settings', str(root / 'lantern.ini'),
+                        '--out', str(root / 'out'), '--fps', '30', '--settings', str(root / 'BBPC.ini'),
                         '--game-dir', str(root), '--patches-dir', str(root / 'ext'),
                         '--patches-config', str(root / 'patches.json')], check=True, capture_output=True)
         return json.loads((root / 'out/patches-info.json').read_text())['heap_patch']

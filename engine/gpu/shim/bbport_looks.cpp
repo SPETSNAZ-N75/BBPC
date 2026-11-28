@@ -104,7 +104,7 @@ constexpr Preset kPresets[PresetCount] = {
 
 std::filesystem::path PreviousFile() {
     const char* env = std::getenv("BB_CONFIG");
-    const std::filesystem::path ini = env && env[0] ? env : "lantern.ini";
+    const std::filesystem::path ini = env && env[0] ? env : "BBPC.ini";
     return ini.parent_path() / "looks-previous.json";
 }
 

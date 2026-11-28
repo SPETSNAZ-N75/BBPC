@@ -113,13 +113,13 @@ void Order() {
     FakeEnv env;
     env.vars = {{"LANTERN_RING_CONSTANTS", "2"}};
     const auto& s = Load(env, "# settings\nupscaler=fsr4\nLANTERN_RING_CONSTANTS=1\nLANTERN_VERTEX_MEMO = 1\nBB_NOT_A_ROW=1\n");
-    Expect(s.ring_constants == Lantern::Mode::Compare, "the environment wins over lantern.ini");
-    Expect(s.vertex_memo == Lantern::Mode::On, "lantern.ini sets what the environment leaves unset");
-    Expect(s.Source(Lantern::SwitchId::vertex_memo) == Lantern::SwitchSource::Ini, "the source is lantern.ini");
+    Expect(s.ring_constants == Lantern::Mode::Compare, "the environment wins over BBPC.ini");
+    Expect(s.vertex_memo == Lantern::Mode::On, "BBPC.ini sets what the environment leaves unset");
+    Expect(s.Source(Lantern::SwitchId::vertex_memo) == Lantern::SwitchSource::Ini, "the source is BBPC.ini");
     Expect(s.upscaler_no_blur == false, "an ordinary setting line is not a switch");
     char warnings[4096];
     const std::string_view w(warnings, Lantern::FormatSwitchWarnings(warnings, sizeof warnings));
-    Expect(w.find("BB_NOT_A_ROW in lantern.ini is not read") != std::string_view::npos, "an unknown ini name is logged");
+    Expect(w.find("BB_NOT_A_ROW in BBPC.ini is not read") != std::string_view::npos, "an unknown ini name is logged");
 }
 
 void FrameStatsEverywhere() {

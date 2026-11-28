@@ -51,7 +51,7 @@ constexpr std::uint32_t kWheelUpInput = 1u << 5, kWheelDownInput = 1u << 6;
 
 const char* ConfigPath() {
     const char* path = std::getenv("BB_CONFIG");
-    return path && *path ? path : "lantern.ini";
+    return path && *path ? path : "BBPC.ini";
 }
 
 void LoadBindings() {

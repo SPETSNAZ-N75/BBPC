@@ -415,7 +415,7 @@ int main(int argc, char** argv) {
         std::printf("settings-writes-test: exit flush mutant caught\n");
         return 0;
     }
-    Require(ExitPathKeepsSave(folder, argv[0]), "a save made just before the engine exits reaches lantern.ini");
+    Require(ExitPathKeepsSave(folder, argv[0]), "a save made just before the engine exits reaches BBPC.ini");
     UnreadableKeepsContent(folder);
     UnreadableLoadRefusesSaves(folder);
     LoadReadsWholeLines(folder);

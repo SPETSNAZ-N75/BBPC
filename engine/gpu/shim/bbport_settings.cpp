@@ -45,7 +45,7 @@ namespace {
 
 const char* Path() {
     const char* env = std::getenv("BB_CONFIG");
-    return env && env[0] ? env : "lantern.ini";
+    return env && env[0] ? env : "BBPC.ini";
 }
 
 float Clamp(float v, float lo, float hi) {
@@ -768,9 +768,9 @@ bool Retryable(SaveResult result) {
 void NoteSaveResult(bool saved, const char* what) {
     const bool failed_before = g_settings_write_failed.exchange(!saved, std::memory_order_relaxed);
     if (!saved && !failed_before) {
-        std::printf("Settings: %s lantern.ini; it keeps what it had and the next save tries again\n", what);
+        std::printf("Settings: %s BBPC.ini; it keeps what it had and the next save tries again\n", what);
     } else if (saved && failed_before) {
-        std::printf("Settings: lantern.ini written again\n");
+        std::printf("Settings: BBPC.ini written again\n");
     }
 }
 
@@ -930,7 +930,7 @@ void Load() {
     } else if (file.state == SettingsFileState::Unreadable) {
         g_settings_load_failures.fetch_add(1, std::memory_order_relaxed);
         g_settings_write_failed.store(true, std::memory_order_relaxed);
-        std::printf("Settings: lantern.ini could not be read; the defaults are used and nothing is saved this run\n");
+        std::printf("Settings: BBPC.ini could not be read; the defaults are used and nothing is saved this run\n");
     }
     const std::pair<const char*, const char*> env_keys[] = {
         {"BB_HDR", "hdr"},                          {"BB_HDR_PAPER_WHITE", "hdr_paper_white"},
@@ -1141,7 +1141,7 @@ bool FlushForExit() {
     if (FlushSaves(ExitSaveBound)) {
         return true;
     }
-    std::printf("Settings: lantern.ini save still pending after %lld ms at exit\n",
+    std::printf("Settings: BBPC.ini save still pending after %lld ms at exit\n",
                 static_cast<long long>(ExitSaveBound.count()));
     std::fflush(stdout);
     return false;

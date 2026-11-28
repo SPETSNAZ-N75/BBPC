@@ -787,7 +787,7 @@ PatchResult CompilePatches(const PatchRequest& request) {
                                                 "folder): repack it with WitchyBND, or use the packed files")
                                   : std::string()) +
                         ". The fonts: https://www.nexusmods.com/bloodborne/mods/253; or turn the debug menu off "
-                        "(debug_menu in lantern.ini)");
+                        "(debug_menu in BBPC.ini)");
     }
 
     const Bytes elf = ReadFile(request.out / "eboot.elf");

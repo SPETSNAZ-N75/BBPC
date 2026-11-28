@@ -2,7 +2,7 @@
 
 `effect_gtao` replaces the game's SSAO shader (`0xcbbca5dc`) with
 [`gtao.frag`](../gpu/shadps4/video_core/host_shaders/gtao.frag). Its quality is chosen by
-`graphics_ao_quality` in `lantern.ini`, the launchers' Graphics page (Game effects, under
+`graphics_ao_quality` in `BBPC.ini`, the launchers' Graphics page (Game effects, under
 "Better ambient occlusion (GTAO)") or the in-game overlay's Game effects section:
 
 | Value | Label | What runs |

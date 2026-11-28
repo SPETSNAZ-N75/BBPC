@@ -67,7 +67,7 @@ def http_base(text):
         raise ValueError('Invalid online API port')
     return text.rstrip('/')
 
-# BB_ONLINE_PAUSED=1 keeps the game offline whatever lantern.ini says.
+# BB_ONLINE_PAUSED=1 keeps the game offline whatever BBPC.ini says.
 ONLINE_PAUSED = os.environ.get('BB_ONLINE_PAUSED', '0') == '1'
 
 

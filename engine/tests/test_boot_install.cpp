@@ -839,7 +839,7 @@ int Child(const char* path, const char* variant_name, const fs::path& scratch) {
     }
     const char* assets_env = std::getenv(kAssetsSwitch);
     const char* assets = assets_env && *assets_env ? assets_env : nullptr;
-    const fs::path ini = scratch / "lantern.ini";
+    const fs::path ini = scratch / "BBPC.ini";
     WriteSettings(ini, assets != nullptr);
     SetVariantEnv(*variant, ini, path, assets);
     {

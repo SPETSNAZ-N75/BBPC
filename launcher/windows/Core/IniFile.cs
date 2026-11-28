@@ -3,7 +3,7 @@ using System.IO;
 namespace BloodborneLauncher.Core
 {
     /// <summary>
-    /// lantern.ini: the port's own settings (resolution scale, controls, ...), also edited by the
+    /// BBPC.ini: the port's own settings (resolution scale, controls, ...), also edited by the
     /// in-game menu. The edited keys are rewritten in place, missing ones
     /// appended, comments and unknown keys kept, and a key set to null is removed (a control
     /// binding back to its default).

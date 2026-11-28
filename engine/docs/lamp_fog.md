@@ -6,7 +6,7 @@ scattering along each camera ray through the spheres of the lights the game list
 
 ## Choosing the falloff
 
-`graphics_point_fog_falloff` (`lantern.ini`, applies live) picks the shader:
+`graphics_point_fog_falloff` (`BBPC.ini`, applies live) picks the shader:
 
 - `0`, Classic (the default): `point_volumetric.comp`, `(1 - d / r)^2` sampled at three
   Gauss-Legendre points per half-chord, 8 bytes of push constants (`count`, `intensity`).
@@ -43,7 +43,7 @@ the camera moves. Colour bounding, saturation, the 0.35 scale and the
 
 ## Glow size
 
-`graphics_point_fog_glow_size` (`lantern.ini`, default 0.08, 0.03-0.20) is the
+`graphics_point_fog_glow_size` (`BBPC.ini`, default 0.08, 0.03-0.20) is the
 inverse-square core as a fraction of each light's radius, used only by the
 inverse-square falloff (its slider is greyed out with classic). The core is capped at
 1000 so that `core^2` stays finite for very large lights. Smaller is a tight, sharp

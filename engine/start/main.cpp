@@ -388,20 +388,22 @@ int Main(std::vector<std::wstring> arguments) {
             Utf8(folders.package).c_str());
     {
         std::error_code ec;
-        const fs::path ini = data / "lantern.ini", old = data / "bbport.ini";
-        const fs::path shipped = folders.engine / "lantern.default.ini";
+        const fs::path ini = data / "BBPC.ini", legacy = data / "lantern.ini", old = data / "bbport.ini";
+        const fs::path shipped = folders.engine / "BBPC.default.ini";
         if (!fs::exists(ini, ec)) {
-            if (fs::exists(old, ec)) fs::copy_file(old, ini, ec);
+            if (fs::exists(legacy, ec)) fs::copy_file(legacy, ini, ec);
+            else if (fs::exists(old, ec)) fs::copy_file(old, ini, ec);
             else if (fs::exists(shipped, ec)) fs::copy_file(shipped, ini, ec);
-        } else if (fs::exists(old, ec) && fs::exists(shipped, ec)) {
+        } else if (fs::exists(shipped, ec) && (fs::exists(legacy, ec) || fs::exists(old, ec))) {
+            const fs::path source = fs::exists(legacy, ec) ? legacy : old;
             const auto current = ReadSettings(ini);
-            if (current == ReadSettings(shipped) && current != ReadSettings(old)) {
-                fs::copy_file(old, ini, fs::copy_options::overwrite_existing, ec);
-                if (!ec) Log("Settings: lantern.ini restored from bbport.ini (an update had put the shipped settings in it)");
+            if (current == ReadSettings(shipped) && current != ReadSettings(source)) {
+                fs::copy_file(source, ini, fs::copy_options::overwrite_existing, ec);
+                if (!ec) Log("Settings: BBPC.ini restored from %s (an update had put the shipped settings in it)", Utf8(source).c_str());
             }
         }
     }
-    if (!Env("BB_CONFIG")) SetEnv("BB_CONFIG", Utf8(data / "lantern.ini"));
+    if (!Env("BB_CONFIG")) SetEnv("BB_CONFIG", Utf8(data / "BBPC.ini"));
     const fs::path config = Path(*Env("BB_CONFIG"));
     const auto settings = ReadSettings(config);
     try {

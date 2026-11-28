@@ -163,7 +163,7 @@ void ReadIni(Switches& s, std::string_view ini) {
         if (!HasSwitchPrefix(name)) continue;
         SwitchId id{};
         if (!FindRow(name, &id)) {
-            Warn("Switches: %.*s in lantern.ini is not read by this build", int(name.size()), name.data());
+            Warn("Switches: %.*s in BBPC.ini is not read by this build", int(name.size()), name.data());
             continue;
         }
         Take(s, std::size_t(id), Trim(line.substr(equals + 1)), SwitchSource::Ini);
@@ -290,16 +290,16 @@ const char* ProcessEnv(const char* name, void*) {
 
 std::string_view ReadIniFile() {
     const char* config = std::getenv("BB_CONFIG");
-    const char* path = config && config[0] ? config : "lantern.ini";
+    const char* path = config && config[0] ? config : "BBPC.ini";
     std::FILE* file = std::fopen(path, "rb");
     if (!file) return {};
     const std::size_t n = std::fread(g_load.ini, 1, sizeof g_load.ini - 1, file);
     const bool failed = std::ferror(file) != 0;
     if (std::fclose(file) != 0 || failed) {
-        Warn("Switches: lantern.ini could not be read; only the environment is used");
+        Warn("Switches: BBPC.ini could not be read; only the environment is used");
         return {};
     }
-    if (n == sizeof g_load.ini - 1) Warn("Switches: lantern.ini is larger than %zu bytes; the rest is not read", n);
+    if (n == sizeof g_load.ini - 1) Warn("Switches: BBPC.ini is larger than %zu bytes; the rest is not read", n);
     g_load.ini[n] = 0;
     return std::string_view(g_load.ini, n);
 }

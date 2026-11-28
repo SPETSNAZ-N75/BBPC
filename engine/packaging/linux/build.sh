@@ -8,7 +8,7 @@
 # The package holds: the launcher ("BBPC-Config", the Avalonia launcher
 # published for linux-x64, when its folder is given) and "BBPC", its windowless start with the
 # same settings, lantern.sh (starts the game from a terminal),
-# lantern.ini (shipped settings, also kept as engine/lantern.default.ini), and engine/ with run.sh,
+# BBPC.ini (shipped settings, also kept as engine/BBPC.default.ini), and engine/ with run.sh,
 # its Python start scripts, the patches and FSR 4 shaders, and engine/out with bb-start, bb-probe,
 # its GPU library and SDL3. The player's system gives Vulkan, X11 or Wayland, Python 3 and
 # OpenSSL 3; saves, mods and logs stay next to lantern.sh.
@@ -53,8 +53,10 @@ cp -r scripts patches data licenses "$root/engine/"
 for item in fsr4_shaders shader-catalog gamecontrollerdb.txt lamp2lamp.bin lamp2lamp-bosses.bin debug-font; do
     [[ ! -e $template/engine/$item ]] || cp -r "$template/engine/$item" "$root/engine/"
 done
-cp "$template/lantern.ini" "$root/engine/lantern.default.ini"
-cp "$template/lantern.ini" "$template/LICENSE" "$template/NOTICE" "$root/"
+settings=$template/BBPC.ini
+[[ -f $settings ]] || settings=$template/lantern.ini  # package templates from before 1.0.1
+cp "$settings" "$root/engine/BBPC.default.ini"
+cp "$settings" "$template/LICENSE" "$template/NOTICE" "$root/"
 install -m755 packaging/linux/lantern.sh "$root/lantern.sh"
 cp packaging/linux/README-linux.txt "$root/README.txt"
 if [[ -n $launcher ]]; then

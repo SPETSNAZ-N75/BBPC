@@ -12,9 +12,9 @@ dist/
 .avalonia-build-tasks/
 launcher/windows/install.txt
 # Player data of a source checkout (the Linux package keeps these beside its launcher)
-/lantern.ini
-/lantern.ini.bak
-/lantern.ini.lock
+/BBPC.ini
+/BBPC.ini.bak
+/BBPC.ini.lock
 /logs/
 /user/
 engine/tools/isa-scan/target/

@@ -1586,11 +1586,11 @@ void Menu() {
         quit_armed = false;
     }
     ImGui::SameLine();
-    ImGui::TextDisabled("%s", BbSettings::MenuText("Settings are saved to lantern.ini",
-                                             "Настройки сохраняются в lantern.ini"));
+    ImGui::TextDisabled("%s", BbSettings::MenuText("Settings are saved to BBPC.ini",
+                                             "Настройки сохраняются в BBPC.ini"));
     if (LastSettingsWriteFailed()) {
         ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.35f, 1.0f), "%s",
-                           BbSettings::MenuText("The last settings write failed; lantern.ini keeps its old values"));
+                           BbSettings::MenuText("The last settings write failed; BBPC.ini keeps its old values"));
     }
     ImGui::PushTextWrapPos();
     ImGui::TextDisabled("%s", BbSettings::MenuText(

@@ -25,12 +25,12 @@ compositor mismatch (NVIDIA 615 drivers on KDE Plasma did; 580 ran clean). Anoth
 version, or SDL_VIDEODRIVER=x11 before ./lantern.sh (XWayland), avoids it. KDE Plasma 6.8.1
 flickers on some hybrid NVIDIA laptops; 6.8.0 does not.
 
-Settings: the launcher, lantern.ini in this folder, or the in-game menu (Insert, or L3+R3 on a
+Settings: the launcher, BBPC.ini in this folder, or the in-game menu (Insert, or L3+R3 on a
 controller). Saves go to user/, mods to mods/, and each session's log to logs/ (attach the newest
 one to a bug report).
 
 Updates: the launcher updates itself and the engine from the releases page (Settings > Updates),
-keeping lantern.ini, user/, mods/ and logs/.
+keeping BBPC.ini, user/, mods/ and logs/.
 
 DLSS: NVIDIA's DLSS runtime is in engine/out (libnvidia-ngx-dlss.so.*); it needs an RTX GPU and
 NVIDIA's own driver (libnvidia-ngx.so.1). DLSS Frame Generation is Windows only.

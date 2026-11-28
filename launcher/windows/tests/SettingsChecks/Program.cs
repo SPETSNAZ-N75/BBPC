@@ -310,7 +310,7 @@ static void IniChecks(string folder)
     Require(Choices.RenderSize(3840, 2160, 0.5) == (1920, 1080), "Half of 4K is 1080p");
 
     Directory.CreateDirectory(folder);
-    var file = Path.Combine(folder, "lantern.ini");
+    var file = Path.Combine(folder, "BBPC.ini");
     const string original = "# mine\nresolution_scale=0.85\nlauncher_only=kept\n";
     File.WriteAllText(file, original);
 
@@ -330,7 +330,7 @@ static void IniChecks(string folder)
     Require(ini.Save() == SaveOutcome.Written, "Once readable, the save goes through");
     var saved = File.ReadAllText(file);
     Require(saved.Contains("\nresolution_scale=0.80\n") && saved.Contains("\nlauncher_only=kept\n") && saved.StartsWith("# mine\n"), "The kept change is written with the other keys and the comment");
-    Require(File.ReadAllText(SettingsText.BackupOf(file)) == original, "The previous content is kept as lantern.ini.bak");
+    Require(File.ReadAllText(SettingsText.BackupOf(file)) == original, "The previous content is kept as BBPC.ini.bak");
     Require(!saved.StartsWith('\uFEFF') && File.ReadAllBytes(file)[0] == (byte)'#', "The file is UTF-8 without a byte order mark");
     Require(Leftovers(folder) == 0, "A save leaves no temporary file");
 
@@ -353,7 +353,7 @@ static void IniChecks(string folder)
         replaced.Load();
         replaced.Set("a", "2");
         Require(replaced.Save() == SaveOutcome.Written, "The linked file is saved");
-        Require(File.ReadAllText(otherName) == "a=1\n", "A save replaces lantern.ini instead of writing into it");
+        Require(File.ReadAllText(otherName) == "a=1\n", "A save replaces BBPC.ini instead of writing into it");
         Require(File.ReadAllText(linked).Contains("a=2\n"), "The saved file has the new value");
     }
     else
@@ -368,7 +368,7 @@ static void IniChecks(string folder)
     Require(!launcherIni.ReloadIfChanged(), "An ini nobody else wrote is not reloaded");
     launcherIni.Set("resolution_scale", "0.75");
     launcherIni.Save();
-    Require(File.ReadAllText(scaleFile).Contains("resolution_scale=0.75\n"), "The launcher's resolution scale is in lantern.ini before the game starts");
+    Require(File.ReadAllText(scaleFile).Contains("resolution_scale=0.75\n"), "The launcher's resolution scale is in BBPC.ini before the game starts");
     Require(!launcherIni.ReloadIfChanged(), "The launcher's own save is not taken for an outside change");
     var engineStart = new IniFile(scaleFile);
     engineStart.Load();
@@ -385,7 +385,7 @@ static void IniChecks(string folder)
     launcherIni.Save();
     Require(File.ReadAllText(scaleFile).Contains("resolution_scale=0.75\n"), "The kept choice is saved over the game's value");
 
-    var absent = new IniFile(Path.Combine(folder, "absent", "lantern.ini"));
+    var absent = new IniFile(Path.Combine(folder, "absent", "BBPC.ini"));
     absent.Load();
     Require(absent.LastRead == TextState.Absent, "A missing file loads as absent");
 
@@ -494,7 +494,7 @@ static int IniStress(string engineWriter, int cycles)
 {
     var folder = Path.Combine(Path.GetTempPath(), "lantern-ini-stress-" + Guid.NewGuid().ToString("N"));
     Directory.CreateDirectory(folder);
-    var file = Path.Combine(folder, "lantern.ini");
+    var file = Path.Combine(folder, "BBPC.ini");
     File.WriteAllText(file, "# stress\nlauncher_only=kept\n");
     var start = new System.Diagnostics.ProcessStartInfo(engineWriter) { UseShellExecute = false, RedirectStandardOutput = true };
     start.ArgumentList.Add("--writer");
