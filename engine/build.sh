@@ -8,15 +8,25 @@ case ${BB_GATE:-} in
     full) BB_LTO=ON ;;
     *) echo "BB_GATE is fast or full, not $BB_GATE" >&2; exit 1 ;;
 esac
+# The engine is developed with clang (the Windows and packaging builds use it); prefer it
+# for both languages so the GPU library and the runtime agree on the toolchain.
 if [[ -z ${CC:-} ]]; then
-    CC=$(command -v cc || command -v gcc || true)
+    CC=$(command -v clang || command -v cc || command -v gcc || true)
     if [[ -z $CC ]]; then
-        for candidate in /nix/store/*-gcc-wrapper-*/bin/gcc; do
+        for candidate in /nix/store/*-clang-wrapper-*/bin/clang /nix/store/*-gcc-wrapper-*/bin/gcc; do
             if [[ -x $candidate ]]; then CC=$candidate; break; fi
         done
     fi
 fi
-if [[ -z ${CC:-} ]]; then echo 'Install GCC/Clang or set CC.' >&2; exit 1; fi
+if [[ -z ${CC:-} ]]; then echo 'Install clang or GCC, or set CC.' >&2; exit 1; fi
+if [[ -z ${CXX:-} ]]; then
+    if [[ ${CC##*/} == clang* ]]; then
+        CXX=$(command -v clang++ || true)
+    elif [[ ${CC##*/} == gcc* || ${CC##*/} == cc ]]; then
+        CXX=$(command -v g++ || true)
+    fi
+fi
+export CC CXX
 # Dependencies come from pkg-config (Vulkan loader/headers, SDL3). On NixOS the
 # environment is provided by shell.nix; re-enter it automatically if needed.
 if ! { command -v pkg-config >/dev/null && pkg-config --exists vulkan sdl3 && command -v cmake >/dev/null && command -v ninja >/dev/null; }; then
@@ -101,10 +111,27 @@ if [[ -e gpu/third_party/fsr-vulkan/.git ]]; then
 fi
 # Line tables only (not full debug info): crash offsets still resolve to function and
 # file:line with llvm-symbolizer, and compiling and linking take much less time.
+# GCC has no -gline-tables-only; -g1 is its line-tables-only equivalent.
+debug_flag() {
+    if "$1" --version 2>&1 | grep -qi clang; then echo -gline-tables-only; else echo -g1; fi
+}
+c_debug=$(debug_flag "$CC")
+cxx_debug=$(debug_flag "${CXX:-$CC}")
 gpu_config=(-G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBB_PGO="$pgo" -DBB_LTO="${BB_LTO:-ON}"
             -DBB_PGO_DIR="$PWD/pgo" -DBB_MARCH="${BB_MARCH:-}"
-            "-DCMAKE_C_FLAGS_RELWITHDEBINFO=-O2 -gline-tables-only -DNDEBUG"
-            "-DCMAKE_CXX_FLAGS_RELWITHDEBINFO=-O2 -gline-tables-only -DNDEBUG")
+            "-DCMAKE_C_FLAGS_RELWITHDEBINFO=-O2 $c_debug -DNDEBUG"
+            "-DCMAKE_CXX_FLAGS_RELWITHDEBINFO=-O2 $cxx_debug -DNDEBUG")
+# The compiler choice is part of the build identity: CMake refuses to change compilers in an
+# existing build tree, and objects from the old one cannot be reused.
+compiler_id="$CC ${CXX:-c++}"
+if [[ -f out/gpu/bb-compiler.txt && $(cat out/gpu/bb-compiler.txt) != "$compiler_id" ]]; then
+    echo "GPU library: compiler changed ($(cat out/gpu/bb-compiler.txt) -> $compiler_id); rebuilding out/gpu"
+    rm -rf out/gpu
+fi
+mkdir -p out/gpu
+printf '%s' "$compiler_id" > out/gpu/bb-compiler.txt
+if [[ -n ${CC:-} ]]; then gpu_config+=("-DCMAKE_C_COMPILER=$CC"); fi
+if [[ -n ${CXX:-} ]]; then gpu_config+=("-DCMAKE_CXX_COMPILER=$CXX"); fi
 launcher=
 if [[ ${BB_CCACHE:-0} == 1 ]] && launcher=$(command -v ccache); then
     export CCACHE_DIR=${CCACHE_DIR:-E:/Temp/ccache} CCACHE_MAXSIZE=${CCACHE_MAXSIZE:-10G} CCACHE_BASEDIR=${CCACHE_BASEDIR:-$(cd .. && (pwd -W 2>/dev/null || pwd))}

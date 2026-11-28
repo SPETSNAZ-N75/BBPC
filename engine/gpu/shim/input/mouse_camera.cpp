@@ -13,17 +13,18 @@
 #include <mutex>
 
 #ifdef _WIN32
-#define LANTERN_STUB_SYMBOL
+#define LANTERN_STUB_SYMBOL __attribute__((used, externally_visible))
 #else
-#define LANTERN_STUB_SYMBOL __attribute__((visibility("hidden")))
+// The asm block below calls these through their plain names, which the compiler cannot see, so
+// LTO must not internalise or rename them.
+#define LANTERN_STUB_SYMBOL __attribute__((visibility("hidden"), used, externally_visible))
 #endif
 
 extern "C" {
 LANTERN_STUB_SYMBOL std::uint64_t lantern_free_camera_resume = 0;
 LANTERN_STUB_SYMBOL std::uint8_t lantern_free_camera_ran = 0;
-LANTERN_STUB_SYMBOL __attribute__((sysv_abi)) void lantern_free_camera_turn(std::uint8_t* camera,
-                                                                             std::uint8_t* had_input,
-                                                                             float stick_pitch, float stick_yaw);
+LANTERN_STUB_SYMBOL __attribute__((sysv_abi, used, externally_visible)) void lantern_free_camera_turn(
+    std::uint8_t* camera, std::uint8_t* had_input, float stick_pitch, float stick_yaw);
 void lantern_free_camera_site();
 void lantern_fast_turn_exit();
 }
@@ -339,8 +340,8 @@ bool Flick(float& x, float& y) {
 }
 }
 
-extern "C" __attribute__((sysv_abi)) void lantern_free_camera_turn(std::uint8_t* camera, std::uint8_t* had_input,
-                                                                    float stick_pitch, float stick_yaw) {
+extern "C" __attribute__((sysv_abi, used, externally_visible)) void lantern_free_camera_turn(
+    std::uint8_t* camera, std::uint8_t* had_input, float stick_pitch, float stick_yaw) {
     using namespace MouseCamera;
     __atomic_store_n(&lantern_free_camera_ran, 1, __ATOMIC_RELAXED);
     {

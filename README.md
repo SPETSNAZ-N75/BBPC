@@ -36,7 +36,7 @@ The publish script first copies the launcher's shared sources to `~/bbpc-config-
 
 ## Engine
 
-The engine is the C/C++ Vulkan renderer and runtime in [`engine/`](engine). It needs a C/C++ compiler (clang or GCC), CMake, Ninja, `pkg-config` with the Vulkan and SDL3 development files, and the Rust stable toolchain (`cargo`, used for the instruction scanner). On Ubuntu 24.04, `engine/packaging/linux/setup-ubuntu.sh` installs that environment:
+The engine is the C/C++ Vulkan renderer and runtime in [`engine/`](engine). It needs clang (the build script selects it), CMake, Ninja, `pkg-config` with the Vulkan and SDL3 development files, and the Rust stable toolchain (`cargo`, used for the instruction scanner). On Ubuntu 24.04, `engine/packaging/linux/setup-ubuntu.sh` installs that environment:
 
 ```bash
 sudo engine/packaging/linux/setup-ubuntu.sh
