@@ -1,16 +1,33 @@
 # BBPC
 
-BBPC is a modified Bloodborne PC project for Linux, based on the upstream engine and launcher code. It runs your own legal copy of Bloodborne (CUSA03173, update 1.09); the game's code runs natively on your CPU and its graphics are translated to Vulkan.
+BBPC is a modified fork of Lantern Engine, It strips most of the features lower end hardware don't need. 
+
+
+## hardware used for testing: 
+CPU: Intel i5 6400
+RAM: 8GB DDR3
+GPU: Nvidia GTX 1050 ti 4GB
+OS : Arch Linux 
+GPU Driver: Nvidia DKMS 580.XX
+game settings: 
+Motion Blur: on/off
+Dof: off
+AO: On ( games default)
+AA: off
+results are 24 ~ 55 performance may vary,  average fps with a 2 hour playtime: 47 fps
+
+## NOTE FOR 4GB Vram users 
+in BBPC-Config > Settings > Diagnostics , Add ``` LANTERN_TWIN_EVICT=1 ``` 
+this will prevent a crash when vram is full.
 
 **No game files are included.** You need your own legal copy of Bloodborne, dumped from your own PS4.
-
-**Help:** [BBPC Help & FAQ](https://spetsnaz-n75.github.io/BBPC/). Bug reports and project discussion: [GitHub Issues](https://github.com/SPETSNAZ-N75/BBPC/issues).
 
 ## Install
 
 1. Download the appropriate archive from [BBPC Releases](https://github.com/SPETSNAZ-N75/BBPC/releases) and extract it.
 2. Run `BBPC-Config` and select your game folder (the one with `eboot.bin`).
-3. Press **Play**. Later starts can skip the window: `./BBPC` starts the game with the same settings (handy for a Steam shortcut), and `./lantern.sh /path/to/CUSA03173` starts it from a terminal.
+3. Press **Play**. Later starts can skip the window: `./BBPC` starts the game with the same settings , and `./lantern.sh /path/to/CUSA03173` starts it from a terminal.
+NOTE: you may need to login or Disable Online play from BBPC-Config for `./BBPC` to work.
 
 ### Build from source
 
