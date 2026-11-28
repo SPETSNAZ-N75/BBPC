@@ -47,7 +47,7 @@ X(gx_buffers, "LANTERN_GX_BUFFERS", Bool, "0", 0, 1, StartOnly, NoStep, LANTERN_
 X(gpu_id, "BB_GPU_ID", Int, "", 0, 1, StartOnly, NoStep, LANTERN_SW_LAUNCHER | LANTERN_SW_LEGACY)
 X(aniso, "BB_ANISO", Int, "16", 0, 16, StartOnly, NoStep, LANTERN_SW_LAUNCHER | LANTERN_SW_LEGACY)
 X(volumetric_steady, "BB_VOLUMETRIC_STEADY", Bool, "1", 0, 1, StartOnly, NoStep, LANTERN_SW_LAUNCHER | LANTERN_SW_LEGACY)
-X(upscaler_no_blur, "BB_UPSCALER_NO_BLUR", Bool, "0", 0, 1, StartOnly, NoStep, LANTERN_SW_LAUNCHER | LANTERN_SW_LEGACY)
+X(upscaler_no_blur, "BB_UPSCALER_NO_BLUR", Bool, "0", 0, 1, StartOnly, NoStep, LANTERN_SW_LEGACY)
 X(point_fog_steady, "BB_POINT_FOG_STEADY", Bool, "1", 0, 1, StartOnly, NoStep, LANTERN_SW_LAUNCHER | LANTERN_SW_LEGACY)
 X(pipeline_threads, "BB_PIPELINE_THREADS", Int, "", 1, 8, StartOnly, NoStep, LANTERN_SW_LAUNCHER | LANTERN_SW_LEGACY)
 X(file_prefetch, "BB_FILE_PREFETCH", Bool, "", 0, 1, StartOnly, NoStep, LANTERN_SW_LAUNCHER | LANTERN_SW_LEGACY)

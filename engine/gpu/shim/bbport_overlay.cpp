@@ -21,7 +21,6 @@
 #include "../bbnet/thd/thd.h"
 #include "bbport_menu_i18n.h"
 #include "bbport_settings.h"
-#include "lantern_frame_gen_pacing.h"
 #include "bbport_usage.h"
 #include "bbport_looks.h"
 #include "engine/cheats.h"
@@ -627,6 +626,13 @@ void AoQualityItem() {
 
 void PictureSection() {
     auto& s = BbSettings::Get();
+    Section("Sharpening", "Резкость");
+    if (const char* label = Item("Sharpening (RCAS)", "Резкость (RCAS)")) {
+        Checkbox(label, s.sharpen);
+    }
+    if (const char* label = Item("Sharpening strength", "Сила резкости")) {
+        Slider(label, s.sharpness, 0.0f, 2.0f, "%.2f");
+    }
     Section("Picture", "Изображение");
     const bool live = BbEngine::Graphics::Enabled();
     if (!live && WholeSection() && Shown("Picture", "Изображение")) {
@@ -691,22 +697,13 @@ void PictureSection() {
     ImGui::EndDisabled();
     for (int e = BbSettings::EffectFirstLighting; e < BbSettings::EffectCount; ++e) {
         const auto& effect = BbSettings::Effects[e];
+#ifndef _WIN32
+        if (e == BbSettings::EffectGtao || e == BbSettings::EffectGi) continue;
+#endif
         if (const char* label = Item(effect.label, effect.label_ru)) {
             Checkbox(label, s.effects[e]);
-            if (e == BbSettings::EffectRayTracing && !s.startup_effects[e]) {
-                Hint(BbSettings::MenuText("Turning it on applies when the game restarts; turning it off applies at once.",
-                                          "Включение применяется после перезапуска игры, выключение сразу."));
-            }
-            if (!BbSettings::EffectIsLive(e) ||
-                (e == BbSettings::EffectRayTracing && !s.startup_effects[e])) {
-                if (!BbSettings::EffectIsLive(e)) {
-                    Hint(BbSettings::MenuText("Applied when the game restarts.", "Применяется после перезапуска игры."));
-                }
-                if (BbSettings::EffectChangeNeedsRestart(e, s.effects[e], s.startup_effects[e])) {
-                    ImGui::SameLine();
-                    ImGui::TextDisabled("%s", BbSettings::MenuText("Applied when the game restarts.",
-                                                                   "Применяется после перезапуска игры."));
-                }
+            if (!BbSettings::EffectIsLive(e)) {
+                Hint(BbSettings::MenuText("Applied when the game restarts.", "Применяется после перезапуска игры."));
             }
             if (e == BbSettings::EffectModernSsr && s.effects[e] &&
                 !s.effects[BbSettings::EffectSsr]) {
@@ -786,6 +783,9 @@ void EffectsSection() {
     }
     for (int e = 0; e < BbSettings::EffectFirstLighting; ++e) {
         const auto& effect = BbSettings::Effects[e];
+#ifndef _WIN32
+        if (e == BbSettings::EffectGtao || e == BbSettings::EffectGi) continue;
+#endif
         const char* label = Item(effect.label, effect.label_ru);
         if (!label) {
             continue;
@@ -807,760 +807,6 @@ void EffectsSection() {
                 "в dvdroot_ps4/font из мода Nexus #253. Правый touchpad: Backspace."));
         }
     }
-}
-
-void UpscalerSection() {
-    auto& s = BbSettings::Get();
-    Section("Temporal upscaler", "Временной апскейлер");
-    if (const char* label = Item("Upscaler", "Апскейлер")) {
-        const char* upscalers[] = {
-            BbSettings::MenuText("Off", "Выкл"), "FSR 3.1", "FSR 4 (INT8)", "FSR 4.1.1 (INT8)",
-            BbSettings::MenuText("TAA (native anti-aliasing)", "TAA (нативное сглаживание)"), "DLSS (NVIDIA)",
-            "FSR (AMD FSR SDK)", "XeSS (Intel)"};
-        static_assert(sizeof(upscalers) / sizeof(upscalers[0]) == BbSettings::UpscalerCount);
-        const int upscaler = s.upscaler;
-        if (ImGui::BeginCombo(label, upscalers[upscaler])) {
-            for (int i = 0; i < BbSettings::UpscalerCount; ++i) {
-                const bool supported = i == BbSettings::UpscalerFsr4     ? s.fsr4_supported.load()
-                                       : i == BbSettings::UpscalerFsr411 ? s.fsr411_supported.load()
-                                       : i == BbSettings::UpscalerDlss   ? s.dlss_supported.load()
-                                       : i == BbSettings::UpscalerFsr    ? s.fsr_sdk_supported.load()
-                                       : i == BbSettings::UpscalerXess   ? s.xess_supported.load()
-                                                                         : true;
-                ImGui::BeginDisabled(!supported);
-                if (ImGui::Selectable(upscalers[i], i == upscaler)) {
-                    Store(s.upscaler, i, true);
-                }
-                ImGui::EndDisabled();
-                if (!supported) {
-                    ImGui::SameLine();
-                    const bool use_sdk = i == BbSettings::UpscalerFsr4 && s.fsr_sdk_supported.load();
-                    ImGui::TextDisabled("%s", use_sdk ? BbSettings::MenuText("— too slow on this GPU: use FSR (AMD FSR SDK)",
-                                                                             "— слишком медленно на этой видеокарте: выберите FSR (AMD FSR SDK)")
-                                                      : BbSettings::MenuText("— not supported by this GPU",
-                                                                             "— не поддерживается видеокартой"));
-                }
-            }
-            ImGui::EndCombo();
-        }
-        if (s.upscaler == BbSettings::UpscalerXess) {
-            Hint(BbSettings::MenuText(
-                "Intel XeSS Super Resolution (XeSS SDK 3.0.2): the XMX model on Intel Arc, the DP4a "
-                "model on other GPUs. The preset picks the render size; XeSS takes the quality mode "
-                "nearest to it. Windows only; needs libxess.dll in engine/xess.",
-                "Intel XeSS Super Resolution (XeSS SDK 3.0.2): модель XMX на Intel Arc, модель DP4a "
-                "на остальных видеокартах. Пресет задаёт разрешение рендера; XeSS берёт ближайший к "
-                "нему режим качества. Только Windows; нужен libxess.dll в engine/xess."));
-        } else if (s.upscaler == BbSettings::UpscalerFsr) {
-            Hint(BbSettings::MenuText(
-                "AMD's own FSR from the FSR SDK 2.4: FSR 4.1.2 on Radeon RX 6000 and newer and on "
-                "Ryzen APUs that AMD supports (FP8 on RX 9000, INT8 on RX 6000/7000, a lighter INT8 "
-                "model on some APUs), FSR 3.1.6 on other GPUs. The SDK picks the model by itself.",
-                "Собственный FSR от AMD из FSR SDK 2.4: FSR 4.1.2 на Radeon RX 6000 и новее и на "
-                "поддерживаемых AMD процессорах Ryzen (FP8 на RX 9000, INT8 на RX 6000/7000, облегчённая "
-                "модель INT8 на некоторых APU), FSR 3.1.6 на остальных видеокартах. Модель SDK выбирает сам."));
-        } else if (s.upscaler == BbSettings::UpscalerFsr411) {
-            Hint(BbSettings::MenuText(
-                "FSR 4.1.1 in INT8 mode: the model from AMD's 4.1.1 DLL, reproduced in Vulkan "
-                "(output matches the DLL). One model for Native through Performance and another "
-                "for Ultra Performance. Assets: tools/fsr4cap/build_assets.sh (requires the DLL "
-                "and Proton).",
-                "FSR 4.1.1 в режиме INT8: модель из DLL AMD 4.1.1, воспроизведённая в Vulkan "
-                "(результат совпадает с DLL). Одна модель для Native..Performance и отдельная "
-                "для Ultra Performance. Ассеты: tools/fsr4cap/build_assets.sh (нужны DLL и "
-                "Proton)."));
-        } else if (s.upscaler == BbSettings::UpscalerFsr4) {
-            Hint(BbSettings::MenuText(
-                "FSR 4 in INT8 mode (v07 model from AMD FidelityFX SDK sources). Higher quality "
-                "than FSR 3.1, but the pass is more demanding. Changing the preset rebuilds the "
-                "model (a brief pause). Assets: tools/fetch_fsr4_assets.sh.",
-                "FSR 4 в режиме INT8 (модель v07 из исходников AMD FidelityFX SDK). Качество выше, "
-                "чем у FSR 3.1, но проход тяжелее. Смена пресета пересобирает модель (короткая "
-                "пауза). Ассеты: tools/fetch_fsr4_assets.sh."));
-        }
-        if (const char* problem = s.fsr4_problem.load()) {
-            ImGui::PushTextWrapPos();
-            ImGui::TextColored(ImVec4(1.0f, 0.5f, 0.3f, 1.0f), BbSettings::MenuText("Upscaler unavailable: %s"),
-                               BbSettings::MenuText(problem));
-            if (!BbSettings::IsFsr4(s.upscaler))
-                ImGui::TextUnformatted(
-                    BbSettings::MenuText("The mode selected above is active. You can select it again to retry."));
-            ImGui::PopTextWrapPos();
-        }
-    }
-    if (BbSettings::IsFsr4(s.upscaler)) {
-        if (const char* label = Item("FSR 4: auto exposure", "FSR 4: авто-экспозиция")) {
-            Checkbox(label, s.fsr4_auto_exposure);
-        }
-        if (const char* label = Item("FSR 4: invert jitter sign", "FSR 4: обратный знак jitter")) {
-            Checkbox(label, s.fsr4_invert_jitter);
-            Hint(BbSettings::MenuText(
-                "For diagnosing ghosting: the FSR 4 network normalizes color by exposure and uses "
-                "it to decide when to discard previous frames. Changes apply immediately, without a "
-                "restart.",
-                "Проверка при гостинге: сеть FSR 4 нормирует цвет по экспозиции и по ней решает, "
-                "когда отбросить прошлые кадры. Меняются сразу, без перезапуска."));
-        }
-    }
-    const char* frame_gens[] = {BbSettings::MenuText("Off", "Выкл"), "FSR 3.1", "DLSS (NVIDIA)",
-                                "FSR Frame Generation (AMD)"};
-    static_assert(std::size(frame_gens) == BbSettings::FrameGenCount);
-    const int frame_gen = std::clamp(s.frame_gen.load(), 0, BbSettings::FrameGenCount - 1);
-    const bool dlss_loaded = s.streamline_loaded.load();
-    const bool dlss_fg = s.dlss_fg_supported.load();
-    const bool fsr_running = s.fsr_fg_running.load();
-    if (const char* label = Item("Frame generation", "Генерация кадров")) {
-        if (ImGui::BeginCombo(label, frame_gens[frame_gen])) {
-            for (int i = 0; i < BbSettings::FrameGenCount; ++i) {
-#ifndef _WIN32
-                if (i == BbSettings::FrameGenFsr && i != frame_gen) {
-                    continue;
-                }
-#endif
-                const bool unavailable = i == BbSettings::FrameGenDlss && dlss_loaded && !dlss_fg;
-                ImGui::BeginDisabled(unavailable);
-                if (ImGui::Selectable(frame_gens[i], i == frame_gen)) {
-                    Store(s.frame_gen, i, true);
-                }
-                ImGui::EndDisabled();
-                if (unavailable) {
-                    ImGui::SameLine();
-                    ImGui::TextDisabled("%s", BbSettings::MenuText("— not supported by this GPU",
-                                                                   "— не поддерживается видеокартой"));
-                } else if (i != frame_gen &&
-                           BbSettings::FrameGenNeedsRestart(i, s.startup_frame_gen, fsr_running)) {
-                    ImGui::SameLine();
-                    ImGui::TextDisabled("%s", BbSettings::MenuText("— applies after a restart",
-                                                                   "— после перезапуска игры"));
-                }
-            }
-            ImGui::EndCombo();
-        }
-        if (fsr_running && frame_gen != BbSettings::FrameGenFsr) {
-            ImGui::PushTextWrapPos();
-            ImGui::TextColored(ImVec4(1.0f, 0.75f, 0.3f, 1.0f), "%s",
-                               BbSettings::MenuText("AMD FSR Frame Generation stays on until the game restarts; "
-                                                    "this choice applies at the next start.",
-                                                    "AMD FSR Frame Generation работает до перезапуска игры; "
-                                                    "этот выбор применится при следующем запуске."));
-            ImGui::PopTextWrapPos();
-        }
-        if (frame_gen == BbSettings::FrameGenDlss) {
-            Hint(BbSettings::MenuText(
-                "NVIDIA DLSS Frame Generation: generated frames from the game's depth, motion vectors "
-                "and the frame without its UI, paced by the driver, with NVIDIA Reflex. RTX 40 (one "
-                "frame) or RTX 50 (up to five); Hardware-accelerated GPU scheduling on. Loads when the "
-                "game starts with it selected. Off in menus, movies and with HDR output.",
-                "NVIDIA DLSS Frame Generation: кадры из глубины, векторов движения и кадра без "
-                "интерфейса игры, подачу ведёт драйвер, с NVIDIA Reflex. RTX 40 (один кадр) или RTX 50 "
-                "(до пяти); должно быть включено аппаратное планирование GPU. Загружается, если игра "
-                "запущена с этим выбором. Не работает в меню, роликах и с HDR."));
-        } else if (frame_gen == BbSettings::FrameGenFsr) {
-            Hint(BbSettings::MenuText(
-                "AMD FSR Frame Generation from the AMD FSR SDK: AMD's swapchain shows a generated frame "
-                "between the game's own and paces them. FSR 4 (ML) frame generation on RX 9000 with "
-                "Windows 11, FSR 3.1 frame generation on other GPUs. Loaded when the game starts: chosen "
-                "here, it applies after a restart. Off in menus, movies, loading screens and with HDR output.",
-                "AMD FSR Frame Generation из AMD FSR SDK: цепочка показа AMD выводит сгенерированный кадр "
-                "между кадрами игры и сама задаёт темп. FSR 4 (ML) на RX 9000 с Windows 11, FSR 3.1 на "
-                "других видеокартах. Загружается при запуске игры: выбранная здесь, применится после "
-                "перезапуска. Не работает в меню, роликах, на загрузках и с HDR."));
-            ImGui::PushTextWrapPos();
-            if (!fsr_running && s.startup_frame_gen != BbSettings::FrameGenFsr) {
-                ImGui::TextColored(ImVec4(1.0f, 0.75f, 0.3f, 1.0f), "%s",
-                                   BbSettings::MenuText("Applies after restarting the game; until then the built-in "
-                                                        "FSR 3.1 frame generation runs.",
-                                                        "Применится после перезапуска игры; до этого работает "
-                                                        "встроенная генерация кадров FSR 3.1."));
-            } else if (!fsr_running) {
-                const char* problem = s.fsr_fg_problem.load();
-                ImGui::TextColored(ImVec4(1.0f, 0.5f, 0.3f, 1.0f),
-                                   BbSettings::MenuText("AMD FSR Frame Generation unavailable, built-in FSR 3.1 instead: %s",
-                                                        "AMD FSR Frame Generation недоступна, вместо неё встроенная FSR 3.1: %s"),
-                                   problem ? BbSettings::MenuText(problem)
-                                           : BbSettings::MenuText("restart the game to load it",
-                                                                  "перезапустите игру, чтобы загрузить её"));
-            } else if (const char* version = s.fsr_fg_version.load()) {
-                ImGui::TextDisabled("%s", version);
-            }
-            ImGui::PopTextWrapPos();
-        } else {
-            Hint(BbSettings::MenuText(
-                "Shows an extra frame between the game's own (2x smoother motion). Adds a little input "
-                "lag. Needs an upscaler; off in menus, movies and with HDR output.",
-                "Показывает дополнительный кадр между кадрами игры (движение в 2 раза плавнее). Немного "
-                "увеличивает задержку ввода. Нужен апскейлер; не работает в меню, роликах и с HDR."));
-            const unsigned notes = s.frame_gen_active.load() ? s.frame_gen_notes.load() : 0u;
-            if (frame_gen == BbSettings::FrameGenFsr3 && notes) {
-                ImGui::PushTextWrapPos();
-                const ImVec4 warn(1.0f, 0.75f, 0.3f, 1.0f);
-                if (notes & LanternFrameGenPacing::NoteUnshowable) {
-                    ImGui::TextColored(warn, "%s", BbSettings::MenuText(
-                        "The display's refresh rate cannot show every generated frame.",
-                        "Частота экрана не позволяет показать каждый сгенерированный кадр."));
-                }
-                if (notes & LanternFrameGenPacing::NoteUneven) {
-                    ImGui::TextColored(warn, "%s", BbSettings::MenuText(
-                        "This frame rate does not divide the refresh rate evenly: some frames stay on screen "
-                        "longer. Half the refresh rate paces evenly.",
-                        "Эта частота кадров не делит частоту экрана поровну: часть кадров держится на экране "
-                        "дольше. Ровно идёт половина частоты экрана."));
-                }
-                if (notes & LanternFrameGenPacing::NoteHeld) {
-                    ImGui::TextColored(warn, "%s", BbSettings::MenuText(
-                        "The game runs at half the refresh rate, below the chosen frame rate, so every "
-                        "generated frame can be shown.",
-                        "Игра идёт на половине частоты экрана, ниже выбранной частоты кадров, чтобы каждый "
-                        "сгенерированный кадр был показан."));
-                }
-                if (notes & LanternFrameGenPacing::NoteLowReal) {
-                    ImGui::TextColored(warn, "%s", BbSettings::MenuText(
-                        "The game runs under 40 FPS: generated frames look and feel worse.",
-                        "Игра идёт ниже 40 FPS: сгенерированные кадры выглядят и ощущаются хуже."));
-                }
-                ImGui::PopTextWrapPos();
-            }
-        }
-        if (frame_gen == BbSettings::FrameGenDlss) {
-            ImGui::PushTextWrapPos();
-            if (!dlss_loaded) {
-                ImGui::TextColored(ImVec4(1.0f, 0.75f, 0.3f, 1.0f), "%s",
-                                   BbSettings::MenuText("Restart the game to load DLSS Frame Generation.",
-                                                        "Перезапустите игру, чтобы загрузить DLSS Frame Generation."));
-            }
-            if (const char* problem = s.dlss_fg_problem.load()) {
-                ImGui::TextColored(ImVec4(1.0f, 0.5f, 0.3f, 1.0f),
-                                   BbSettings::MenuText("DLSS Frame Generation unavailable: %s",
-                                                        "DLSS Frame Generation недоступна: %s"),
-                                   BbSettings::MenuText(problem));
-            }
-            ImGui::PopTextWrapPos();
-        }
-    }
-    if (frame_gen == BbSettings::FrameGenDlss || Searching()) {
-        if (const char* label = Item("DLSS: generated frames", "DLSS: сгенерированных кадров")) {
-            const int max_frames = dlss_fg ? std::max(1, s.dlss_fg_max_frames.load()) : BbSettings::FrameGenFramesMax;
-            int frames = std::clamp(s.frame_gen_frames.load(), 1, max_frames);
-            char shown[16];
-            std::snprintf(shown, sizeof(shown), "%d (%dx)", frames, frames + 1);
-            if (ImGui::SliderInt(label, &frames, 1, max_frames, shown, ImGuiSliderFlags_AlwaysClamp)) {
-                Store(s.frame_gen_frames, frames, true);
-            }
-            Hint(BbSettings::MenuText(
-                "Generated frames per frame the game renders: 1 doubles the frames shown, 3 is 4x. More "
-                "than one needs an RTX 50 GPU (DLSS multi frame generation). Live.",
-                "Сгенерированных кадров на каждый кадр игры: 1 удваивает число кадров, 3 — это 4x. "
-                "Больше одного — только RTX 50 (DLSS Multi Frame Generation). Меняется сразу."));
-        }
-        const bool dynamic_ok = s.dlss_fg_dynamic_supported.load();
-        if (const char* label = Item("DLSS: dynamic multi frame generation",
-                                     "DLSS: динамическая генерация кадров")) {
-            ImGui::BeginDisabled(!dynamic_ok && !Searching());
-            Checkbox(label, s.frame_gen_dynamic);
-            ImGui::EndDisabled();
-            Hint(dynamic_ok
-                     ? BbSettings::MenuText(
-                           "The driver picks 2x, 3x or 4x moment by moment to reach the target (up to "
-                           "the generated frames above): fewer generated frames when the game is fast, "
-                           "less lag and fewer artifacts. Live.",
-                           "Драйвер сам выбирает 2x, 3x или 4x, чтобы достичь цели (не больше числа "
-                           "кадров выше): меньше сгенерированных кадров, когда игра быстрая, меньше "
-                           "задержка и артефактов. Меняется сразу.")
-                     : BbSettings::MenuText("Needs an RTX 50 GPU, a recent driver and DLSS Frame Generation loaded.",
-                                            "Нужна RTX 50, свежий драйвер и загруженная DLSS Frame Generation."));
-        }
-        if (const char* label = Item("DLSS: dynamic target FPS", "DLSS: целевой FPS")) {
-            ImGui::BeginDisabled(!s.frame_gen_dynamic.load());
-            int target = s.frame_gen_target_fps.load();
-            char shown[32];
-            if (target == 0) {
-                std::snprintf(shown, sizeof(shown), "%s", BbSettings::MenuText("Refresh rate", "Частота экрана"));
-            } else {
-                std::snprintf(shown, sizeof(shown), "%d FPS", target);
-            }
-            if (ImGui::SliderInt(label, &target, 0, 360, shown, ImGuiSliderFlags_AlwaysClamp)) {
-                Store(s.frame_gen_target_fps, target, true);
-            }
-            ImGui::EndDisabled();
-        }
-    }
-    if (const char* label = Item("Frame generation: game at a share of the refresh rate",
-                                 "Генерация кадров: игра на доле частоты экрана")) {
-        ImGui::BeginDisabled(frame_gen == BbSettings::FrameGenOff || frame_gen == BbSettings::FrameGenFsr3);
-        Checkbox(label, s.frame_gen_cap);
-        ImGui::EndDisabled();
-        Hint(BbSettings::MenuText(
-            "Every generated frame reaches the screen evenly: the game at the refresh rate divided by "
-            "the frames shown per game frame (60 + 60 at 120 Hz with one generated frame). Off: the "
-            "game runs faster, but the screen skips some generated frames.",
-            "Каждый сгенерированный кадр равномерно попадает на экран: игра на частоте экрана, "
-            "делённой на число показанных кадров (60 + 60 при 120 Гц с одним сгенерированным). Выкл: "
-            "игра быстрее, но часть сгенерированных кадров экран пропускает."));
-    }
-    if (dlss_loaded || Searching()) {
-        if (const char* label = Item("NVIDIA Reflex")) {
-            const char* modes[] = {BbSettings::MenuText("Off", "Выкл"), BbSettings::MenuText("On", "Вкл"),
-                                   BbSettings::MenuText("On + Boost", "Вкл + Boost")};
-            static_assert(std::size(modes) == BbSettings::ReflexCount);
-            int mode = std::clamp(s.reflex.load(), 0, BbSettings::ReflexCount - 1);
-            if (ImGui::Combo(label, &mode, modes, BbSettings::ReflexCount)) {
-                Store(s.reflex, mode, true);
-            }
-            Hint(BbSettings::MenuText(
-                "Lower input lag: the GPU's queue is kept short. On (at least) whenever DLSS Frame "
-                "Generation runs; Boost also keeps the GPU clocks up. Only with DLSS Frame Generation "
-                "loaded.",
-                "Меньше задержка ввода: очередь GPU остаётся короткой. Включается всегда, когда "
-                "работает DLSS Frame Generation; Boost ещё держит частоты GPU. Только когда DLSS Frame "
-                "Generation загружена."));
-        }
-    }
-    if (s.anti_lag_supported || Searching()) {
-        if (const char* label = Item("AMD Anti-Lag 2")) {
-            bool anti_lag = s.anti_lag.load();
-            if (ImGui::Checkbox(label, &anti_lag)) {
-                Store(s.anti_lag, anti_lag, true);
-            }
-            Hint(BbSettings::MenuText(
-                "Lower input lag: the Radeon driver starts each frame as late as it can. Only on "
-                "AMD drivers that offer it. It turns itself off until the next start if the driver "
-                "holds the game too long.",
-                "Меньше задержка ввода: драйвер Radeon начинает каждый кадр как можно позже. Только "
-                "с драйверами AMD, которые это поддерживают. Выключается до следующего запуска, если "
-                "драйвер слишком долго держит игру."));
-        }
-    }
-    const bool upscaler_on = s.upscaler != BbSettings::UpscalerOff;
-    const bool taa = s.upscaler == BbSettings::UpscalerTaa;
-    ImGui::BeginDisabled(!upscaler_on);
-    if (const char* label = Item("Preset", "Пресет")) {
-        ImGui::BeginDisabled(taa);
-        const int preset = taa ? BbSettings::NativeAA : s.preset.load();
-        char preset_label[64];
-        std::snprintf(preset_label, sizeof(preset_label), "%s (x%.1f)",
-                      BbSettings::MenuText(BbSettings::PresetName(preset)), BbSettings::PresetScale(preset));
-        if (ImGui::BeginCombo(label, preset_label)) {
-            for (int i = 0; i < BbSettings::PresetCount; ++i) {
-                char choice[64];
-                const float scale = BbSettings::PresetScale(i);
-                const int output = s.output_res;
-                std::snprintf(
-                    choice, sizeof(choice),
-                    BbSettings::MenuText("%s (x%.1f, render %dx%d)", "%s (x%.1f, рендер %dx%d)"),
-                    BbSettings::MenuText(BbSettings::PresetName(i)), scale,
-                    int(std::lround(BbSettings::OutputWidth(output) / scale / 4) * 4),
-                    int(std::lround(BbSettings::OutputHeight(output) / scale / 4) * 4));
-                if (ImGui::Selectable(choice, i == preset)) {
-                    Store(s.preset, i, true);
-                }
-            }
-            ImGui::EndCombo();
-        }
-        ImGui::EndDisabled();
-        if (taa) {
-            ImGui::TextWrapped("%s", BbSettings::MenuText(
-                                         "TAA anti-aliases the scene at the output resolution, without an FSR "
-                                         "model or upscaling. The saved preset returns when an upscaler is selected."));
-        }
-        if (!taa && s.preset == BbSettings::PresetCustom) {
-            if (const char* scale_label = Item("Render scale (Custom)", "Масштаб рендера (Custom)")) {
-                Slider(scale_label, s.render_scale, BbSettings::RenderScaleMin, BbSettings::RenderScaleMax, "x%.2f");
-                Hint(BbSettings::MenuText(
-                    "Output / render size for the Custom preset: 1.00 renders at the output (DLAA, Native "
-                    "AA), 1.30 is between Native and Quality, 3.00 is Ultra Performance. FSR 4 and DLSS run "
-                    "the model of the nearest preset. Ctrl+click to type a value.",
-                    "Отношение вывода к рендеру для пресета Custom: 1.00 — рендер в разрешении вывода "
-                    "(DLAA, Native AA), 1.30 — между Native и Quality, 3.00 — Ultra Performance. FSR 4 и "
-                    "DLSS берут модель ближайшего пресета. Ctrl+клик — ввести значение."));
-            }
-        }
-        ImGui::Text(BbSettings::MenuText("Active scene render: %d x %d"), s.active_render_width.load(),
-                    s.active_render_height.load());
-        if (BbSettings::FixedRenderSession()) {
-            ImGui::Text(BbSettings::MenuText("Preset at startup: %s"),
-                        BbSettings::MenuText(BbSettings::PresetName(s.startup_preset)));
-            if (const char* automatic = std::getenv("BB_AUTO_RENDER_RES");
-                automatic && automatic[0] == '1') {
-                Hint(BbSettings::MenuText(
-                    "With an output other than 1080p the whole game renders at the preset resolution "
-                    "(patched at startup): fastest on the Steam Deck and weaker GPUs. Preset or output "
-                    "changes apply after a restart. \"Live resolution changes\" below allows changing "
-                    "without a restart (post-processing then stays at 1080p, slower)."));
-            } else {
-                Hint(BbSettings::MenuText(
-                    "BB_RENDER_RES fixes the scene size at startup. Remove this explicit variable "
-                    "to change resolution and presets without restarting the game."));
-            }
-        } else {
-            Hint(BbSettings::MenuText(
-                "Native AA: the upscaler works as anti-aliasing. The other presets lower the scene "
-                "render resolution relative to the output. The UI is drawn at the output resolution. "
-                "The preset applies from the next frame without restarting the game."));
-        }
-    }
-    if (const char* label = Item("Sharpening (RCAS)")) {
-        Checkbox(label, s.sharpen);
-    }
-    if (const char* label = Item("Sharpness")) {
-        ImGui::BeginDisabled(!s.sharpen);
-        Slider(label, s.sharpness, 0.0f, 2.0f);
-        ImGui::EndDisabled();
-        Hint(BbSettings::MenuText(
-            "Up to 1: the upscaler's own sharpening (RCAS). Above 1 another RCAS pass is added. "
-            "DLSS has no sharpening of its own: an RCAS pass does all of it. "
-            "Ctrl+click the slider to type an exact value."));
-    }
-    if (const char* label = Item("Texture mip bias", "Mip bias текстур")) {
-        Slider(label, s.mip_bias, BbSettings::MipBiasMin, BbSettings::MipBiasMax, "%+.2f");
-        Hint(BbSettings::MenuText(
-            "Added to the texture detail the upscaler already asks for (the render-to-output ratio, "
-            "and DLSS's extra level): below 0 sharper textures (more shimmer), above 0 softer. 0: "
-            "the upscaler's own. Live.",
-            "Добавляется к детализации текстур, которую уже задаёт апскейлер (соотношение рендера и "
-            "вывода и лишний уровень DLSS): меньше 0 — чётче (больше мерцания), больше 0 — мягче. 0 — "
-            "как у апскейлера. Меняется сразу."));
-    }
-    if (const char* label = Item("Sub-pixel jitter")) {
-        Checkbox(label, s.jitter);
-        Hint(BbSettings::MenuText(
-            "Each frame the scene shifts by a fraction of a pixel, and the upscaler gathers more "
-            "detail from several frames. Without it you only get history-based anti-aliasing."));
-    }
-    ImGui::EndDisabled();
-}
-
-void DlssSection() {
-    auto& s = BbSettings::Get();
-    if (s.upscaler != BbSettings::UpscalerDlss && !Searching()) {
-        return;
-    }
-    Section("DLSS");
-    if (const char* label = Item("DLSS model", "Модель DLSS")) {
-        static constexpr int presets[] = {BbSettings::DlssPresetAuto, 11, 10, 13, 12,
-                                          BbSettings::DlssPresetDefault};
-        const char* names[] = {
-            BbSettings::MenuText("Auto: NVIDIA's choice for the quality mode and GPU",
-                                 "Авто: выбор NVIDIA по режиму качества и GPU"),
-            BbSettings::MenuText("K: transformer (default)", "K: трансформер (по умолчанию)"),
-            BbSettings::MenuText("J: transformer", "J: трансформер"),
-            BbSettings::MenuText("M: transformer, 2nd generation", "M: трансформер 2-го поколения"),
-            BbSettings::MenuText("L: transformer, 2nd generation (Ultra Performance)",
-                                 "L: трансформер 2-го поколения (Ultra Performance)"),
-            BbSettings::MenuText("The DLL's default", "По умолчанию DLL"),
-        };
-        static_assert(std::size(presets) == std::size(names));
-        const int current = s.dlss_preset;
-        int index = -1;
-        for (int i = 0; i < int(std::size(presets)); ++i) {
-            if (presets[i] == current) index = i;
-        }
-        char other[48];
-        std::snprintf(other, sizeof(other), "%s %c", BbSettings::MenuText("Preset", "Пресет"),
-                      char('A' + std::clamp(current, 1, BbSettings::DlssPresetMax) - 1));
-        if (ImGui::BeginCombo(label, index >= 0 ? names[index] : other)) {
-            for (int i = 0; i < int(std::size(presets)); ++i) {
-                if (ImGui::Selectable(names[i], i == index)) {
-                    Store(s.dlss_preset, presets[i], true);
-                }
-            }
-            ImGui::EndCombo();
-        }
-        Hint(BbSettings::MenuText(
-            "Which NVIDIA model DLSS runs; it changes at once (a brief pause). K keeps thin and moving "
-            "objects steadier. Auto follows NVIDIA: K for DLAA, Quality and Balanced, M for Performance, "
-            "L for Ultra Performance, and K for all on RTX 20 and 30 cards, where M is much slower. M and L "
-            "need a DLSS 4.5 nvngx_dlss.dll (310.5 or newer). A preset the DLL refuses runs its default. "
-            "The launcher's Graphics page has the same setting.",
-            "Какую модель NVIDIA запускает DLSS; меняется сразу (короткая пауза). K устойчивее на тонких "
-            "и движущихся объектах. Авто следует NVIDIA: K для DLAA, Quality и Balanced, M для Performance, "
-            "L для Ultra Performance, а на RTX 20 и 30, где M намного медленнее, везде K. Для M и L нужен "
-            "nvngx_dlss.dll из DLSS 4.5 (310.5 или новее). Пресет, который DLL не принимает, заменяется "
-            "её пресетом по умолчанию. Та же настройка есть на странице «Графика» лаунчера."));
-        const int applied = s.dlss_applied_preset;
-        if (applied > 0) {
-            ImGui::TextDisabled(BbSettings::MenuText("Running: preset %c", "Работает: пресет %c"),
-                                char('A' + applied - 1));
-        } else if (applied == 0) {
-            ImGui::TextDisabled("%s", BbSettings::MenuText("Running: the DLL's default preset",
-                                                           "Работает: пресет DLL по умолчанию"));
-        }
-        if (applied == 0 && current != BbSettings::DlssPresetDefault) {
-            ImGui::PushTextWrapPos();
-            ImGui::TextColored(ImVec4(1.0f, 0.5f, 0.3f, 1.0f),
-                               BbSettings::MenuText("This DLSS version refuses preset %c: its default runs",
-                                                    "Эта версия DLSS не принимает пресет %c: работает её пресет"),
-                               char('A' + std::clamp(current, 1, BbSettings::DlssPresetMax) - 1));
-            ImGui::PopTextWrapPos();
-        }
-    }
-    if (const char* label = Item("DLSS: auto exposure", "DLSS: авто-экспозиция")) {
-        Checkbox(label, s.dlss_auto_exposure);
-        Hint(BbSettings::MenuText(
-            "DLSS works out the frame's exposure itself, for the game's tonemapped frame too (the HDR "
-            "scene at 1080p always has it). Can steady dark scenes that ghost. Live (a brief pause).",
-            "DLSS сам определяет экспозицию кадра, и для готового кадра игры (HDR-сцена при 1080p — "
-            "всегда). Может успокоить тёмные сцены с гостингом. Меняется сразу (короткая пауза)."));
-    }
-    if (const char* label = Item("Upscale before post-processing (experimental)", "Апскейл до постобработки (эксперимент)")) {
-        Checkbox(label, s.upscale_before_post);
-        Hint(BbSettings::MenuText(
-            "Outputs other than 1080p: the upscaler takes the HDR scene before the game's post-processing, as NVIDIA's "
-            "DLSS guide asks, and the post runs at the output size. Uses more GPU time and memory. Applies after a restart.",
-            "Вывод не 1080p: апскейлер берёт HDR-сцену до постобработки игры, как просит руководство NVIDIA по DLSS, а "
-            "постобработка идёт в разрешении вывода. Больше нагрузка на GPU и память. Применяется после перезапуска."));
-    }
-    if (const char* label = Item("DLSS: less wobble while turning (experimental)", "DLSS: меньше дрожания при поворотах (эксперимент)")) {
-        Checkbox(label, s.dlss_jitter_fade);
-        Hint(BbSettings::MenuText(
-            "Fades the sub-pixel jitter out while the camera moves. The image holds steadier, but NVIDIA's "
-            "DLSS guide warns against jitter only on a still camera. Off: as the guide asks. Live.",
-            "Убирает субпиксельный jitter, пока камера движется. Картинка стабильнее, но руководство NVIDIA "
-            "по DLSS предостерегает от jitter только при неподвижной камере. Выкл.: как в руководстве. Меняется сразу."));
-    }
-    if (const char* label = Item("DLSS: sharper textures (mip bias -1)", "DLSS: чётче текстуры (mip bias -1)")) {
-        Checkbox(label, s.dlss_mip_bias);
-        Hint(BbSettings::MenuText(
-            "Textures one mip level sharper than the render resolution alone gives, as NVIDIA's DLSS "
-            "guide asks. Off: only the render-to-output ratio. Live.",
-            "Текстуры на один mip-уровень чётче, чем даёт само разрешение рендера, как советует "
-            "руководство NVIDIA по DLSS. Выкл.: только соотношение рендера и вывода. Меняется сразу."));
-    }
-}
-
-void Fsr3Section() {
-    auto& s = BbSettings::Get();
-    if (s.upscaler != BbSettings::UpscalerFsr3 && !Searching()) {
-        return;
-    }
-    Section("FSR 3.1 tuning", "Настройка FSR 3.1");
-    struct Tuning {
-        const char* en;
-        const char* ru;
-        float velocity, reactiveness, shading, accumulation, disocclusion;
-    };
-    static constexpr Tuning presets[] = {
-        {"Default (AMD's)", "По умолчанию (AMD)", 1.0f, 1.0f, 1.0f, 0.333f, -0.333f},
-        {"Steady bright pixels", "Стабильные яркие пиксели", 0.5f, 1.0f, 1.0f, 0.333f, -0.333f},
-        {"Less ghosting", "Меньше шлейфов", 1.0f, 1.5f, 1.5f, 0.25f, -0.333f},
-        {"Less flicker", "Меньше мерцания", 1.0f, 1.0f, 1.0f, 0.4f, -0.1f},
-    };
-    if (const char* label = Item("Preset", "Пресет")) {
-        int index = -1;
-        for (int i = 0; i < int(std::size(presets)); ++i) {
-            const auto& p = presets[i];
-            const auto near = [](float a, float b) { return std::abs(a - b) < 0.0005f; };
-            if (near(s.fsr3_velocity_factor, p.velocity) && near(s.fsr3_reactiveness_scale, p.reactiveness) &&
-                near(s.fsr3_shading_change_scale, p.shading) && near(s.fsr3_accumulation, p.accumulation) &&
-                near(s.fsr3_min_disocclusion, p.disocclusion)) {
-                index = i;
-            }
-        }
-        if (ImGui::BeginCombo(label, index >= 0 ? BbSettings::MenuText(presets[index].en, presets[index].ru)
-                                                : BbSettings::MenuText("Custom", "Своё"))) {
-            for (int i = 0; i < int(std::size(presets)); ++i) {
-                if (ImGui::Selectable(BbSettings::MenuText(presets[i].en, presets[i].ru), i == index)) {
-                    Store(s.fsr3_velocity_factor, presets[i].velocity, true);
-                    Store(s.fsr3_reactiveness_scale, presets[i].reactiveness, true);
-                    Store(s.fsr3_shading_change_scale, presets[i].shading, true);
-                    Store(s.fsr3_accumulation, presets[i].accumulation, true);
-                    Store(s.fsr3_min_disocclusion, presets[i].disocclusion, true);
-                }
-            }
-            ImGui::EndCombo();
-        }
-        Hint(BbSettings::MenuText(
-            "FSR 3.1's own tuning, as OptiScaler sets it. Steady bright pixels: lamps and sparks shimmer "
-            "less in motion. Less ghosting: fewer trails behind moving things, thin details flicker a "
-            "little more. Less flicker: thin swaying things (grass, hair) flicker less, a little more "
-            "ghosting.",
-            "Собственная настройка FSR 3.1, как в OptiScaler. Стабильные яркие пиксели: фонари и искры "
-            "меньше мерцают в движении. Меньше шлейфов: меньше следов за движущимся, тонкие детали "
-            "мерцают чуть больше. Меньше мерцания: тонкое (трава, волосы) мерцает меньше, шлейфов "
-            "чуть больше."));
-    }
-    if (const char* label = Item("Velocity factor", "Учёт скорости")) {
-        Slider(label, s.fsr3_velocity_factor, 0.0f, 1.0f, "%.2f");
-    }
-    if (const char* label = Item("Reactiveness", "Реактивность")) {
-        Slider(label, s.fsr3_reactiveness_scale, 0.0f, 4.0f, "%.2f");
-    }
-    if (const char* label = Item("Shading change", "Изменение освещения")) {
-        Slider(label, s.fsr3_shading_change_scale, 0.0f, 4.0f, "%.2f");
-    }
-    if (const char* label = Item("Accumulation per frame", "Накопление за кадр")) {
-        Slider(label, s.fsr3_accumulation, 0.0f, 1.0f, "%.3f");
-    }
-    if (const char* label = Item("Disocclusion accumulation", "Накопление при раскрытии")) {
-        Slider(label, s.fsr3_min_disocclusion, -1.0f, 1.0f, "%.3f");
-    }
-}
-
-void MaskSection() {
-    auto& s = BbSettings::Get();
-    const bool upscaler_on = s.upscaler != BbSettings::UpscalerOff;
-    const bool taa = s.upscaler == BbSettings::UpscalerTaa;
-    ImGui::BeginDisabled(!upscaler_on);
-    Section("Reactive mask");
-    ImGui::BeginDisabled(taa);
-    if (const char* label = Item("Enable mask")) {
-        Checkbox(label, s.reactive);
-        Hint(BbSettings::MenuText(
-            "Marks transparent effects (particles, haze) so the upscaler relies less on past "
-            "frames. Fewer trails behind effects, but shimmer returns underneath them."));
-        const char* use = s.upscaler == BbSettings::UpscalerFsr3
-                              ? BbSettings::MenuText("FSR 3.1 uses it as its reactive mask.",
-                                                     "FSR 3.1 берёт её как свою реактивную маску.")
-                          : s.upscaler == BbSettings::UpscalerXess
-                              ? BbSettings::MenuText("XeSS uses it as its responsive pixel mask.",
-                                                     "XeSS берёт её как маску отзывчивых пикселей.")
-                          : s.upscaler == BbSettings::UpscalerDlss
-                              ? BbSettings::MenuText("DLSS does not use it.", "DLSS её не использует.")
-                          : BbSettings::IsFsr4(s.upscaler)
-                              ? BbSettings::MenuText("FSR 4 has no mask input: the marked pixels are blended with "
-                                                     "this frame after it.",
-                                                     "У FSR 4 нет входа для маски: отмеченные пиксели смешиваются "
-                                                     "с текущим кадром после него.")
-                              : BbSettings::MenuText("TAA does not use it.", "TAA её не использует.");
-        ImGui::PushTextWrapPos();
-        ImGui::TextDisabled("%s", use);
-        ImGui::PopTextWrapPos();
-    }
-    ImGui::BeginDisabled(!s.reactive);
-    if (const char* label = Item("Scale")) {
-        Slider(label, s.reactive_scale, 0.0f, 4.0f);
-    }
-    if (const char* label = Item("Threshold")) {
-        Slider(label, s.reactive_threshold, 0.0f, 1.0f);
-    }
-    if (const char* label = Item("Maximum")) {
-        Slider(label, s.reactive_max, 0.0f, 1.0f);
-    }
-    if (const char* label = Item("Show mask (debug)")) {
-        bool show_mask = s.debug_view == BbSettings::DebugReactive;
-        if (ImGui::Checkbox(label, &show_mask)) {
-            s.debug_view = show_mask ? BbSettings::DebugReactive : BbSettings::DebugNone;
-        }
-        Hint(BbSettings::MenuText(
-            "Red: how far each pixel stops relying on past frames (Maximum = full red); the rest of "
-            "the picture is darkened. Scale makes changes count more, Threshold drops faint ones "
-            "(thin mist). Not saved.",
-            "Красный: насколько пиксель перестаёт полагаться на прошлые кадры (Maximum — полностью "
-            "красный); остальная картинка затемнена. Scale усиливает изменения, Threshold отбрасывает "
-            "слабые (лёгкий туман). Не сохраняется."));
-    }
-    ImGui::EndDisabled();
-    ImGui::EndDisabled();
-
-    Section("Motion vectors", "Векторы движения");
-    if (const char* label = Item("Character motion vectors", "Векторы движения персонажей")) {
-        Checkbox(label, s.object_motion);
-        Hint(BbSettings::MenuText(
-            "Accurate vectors for animated objects: clothing and weapons break up less "
-            "during movement. The static scene does not get an additional pass. "
-            "Changes apply after restarting the game.",
-            "Точные векторы для анимированных объектов: одежда и оружие меньше рассыпаются "
-            "при движении. Статичная сцена не получает дополнительный проход. "
-            "Изменение применяется после перезапуска игры."));
-    }
-    if (const char* label = Item("Show motion vectors (debug)", "Показать векторы движения (отладка)")) {
-        bool show_motion = s.debug_view == BbSettings::DebugMotion;
-        if (ImGui::Checkbox(label, &show_motion)) {
-            s.debug_view = show_motion ? BbSettings::DebugMotion : BbSettings::DebugNone;
-        }
-        Hint(BbSettings::MenuText(
-            "Red/green: horizontal/vertical motion (8 pixels = full brightness). "
-            "Blue: the pixel received an accurate object vector, not just camera motion. "
-            "The upscaler treats a moving object with no blue or red/green as "
-            "stationary, causing trails.",
-            "Красный/зелёный: движение по горизонтали/вертикали (8 пикселей = полная яркость). "
-            "Синий: пиксель получил точный вектор объекта, а не только движение камеры. "
-            "Движущийся предмет без синего и без красного/зелёного апскейлер считает "
-            "неподвижным, отсюда шлейф."));
-    }
-    ImGui::EndDisabled();
-}
-
-void OptiScalerSection() {
-    auto& s = BbSettings::Get();
-    const auto& opti = Vulkan::OptiScaler::Detect();
-    Section("OptiScaler");
-    if (WholeSection() && Shown("OptiScaler")) {
-        ImGui::PushTextWrapPos();
-        if (!opti.loaded) {
-            ImGui::TextDisabled("%s", BbSettings::MenuText(
-                                          "Not loaded. OptiScaler is a DLL put next to the engine (often as winmm.dll "
-                                          "or dxgi.dll) with its OptiScaler.ini; it takes over DLSS. The switches below "
-                                          "apply when it is there.",
-                                          "Не загружен. OptiScaler — это DLL рядом с движком (обычно winmm.dll или "
-                                          "dxgi.dll) с файлом OptiScaler.ini; он перехватывает DLSS. Переключатели ниже "
-                                          "действуют, когда он есть."));
-        } else {
-            ImGui::Text(BbSettings::MenuText("Loaded: %s as %s", "Загружен: %s как %s"),
-                        opti.version.empty() ? "OptiScaler" : ("v" + opti.version).c_str(), opti.module.c_str());
-            ImGui::Text("%s",
-                        Vulkan::OptiScaler::Compat()
-                            ? BbSettings::MenuText("Compatibility mode in this run: on", "Режим совместимости сейчас: вкл.")
-                            : BbSettings::MenuText("Compatibility mode in this run: off", "Режим совместимости сейчас: выкл."));
-            if (!opti.frame_generation.empty()) {
-                ImGui::TextColored(ImVec4(1.0f, 0.75f, 0.3f, 1.0f),
-                                   BbSettings::MenuText(
-                                       "Its own frame generation is on (%s). If the GPU is lost, set Frame "
-                                       "Generation to none in OptiScaler's menu and use Frame generation above.",
-                                       "Включена его собственная генерация кадров (%s). Если GPU теряется, "
-                                       "выберите none для Frame Generation в меню OptiScaler и используйте "
-                                       "генерацию кадров выше."),
-                                   opti.frame_generation.c_str());
-            }
-        }
-        ImGui::PopTextWrapPos();
-    }
-    if (const char* label = Item("Compatibility mode (restart required)", "Режим совместимости (после перезапуска)")) {
-        Checkbox(label, s.optiscaler_compat);
-        Hint(BbSettings::MenuText(
-            "Keeps the engine on the paths OptiScaler's hooks handle: DLSS calls wait for the GPU queue, "
-            "the Vulkan device is created where OptiScaler can prepare it, and one thread sends the GPU "
-            "work while its frame generation is on (a little FPS). Off: the engine runs as without "
-            "OptiScaler. OptiScaler's own settings (its upscaler, its frame generation) are in its own "
-            "overlay and OptiScaler.ini. Applies after restarting the game.",
-            "Держит движок на путях, которые выдерживают хуки OptiScaler: вызовы DLSS ждут очередь GPU, "
-            "устройство Vulkan создаётся там, где OptiScaler может его подготовить, а работу GPU "
-            "отправляет один поток, пока включена его генерация кадров (немного FPS). Выкл.: движок "
-            "работает как без OptiScaler. Собственные настройки OptiScaler (его апскейлер, его генерация "
-            "кадров) — в его оверлее и OptiScaler.ini. Применяется после перезапуска игры."));
-        if (const char* env = std::getenv("BB_OPTISCALER_COMPAT"); env && env[0] == '0') {
-            ImGui::TextDisabled("%s", BbSettings::MenuText(
-                                          "Off for this run: the launcher's Engine > OptiScaler compatibility is off.",
-                                          "Выключен в этом запуске: в лаунчере выключено Engine > OptiScaler "
-                                          "compatibility."));
-        }
-    }
-    ImGui::BeginDisabled(!s.optiscaler_compat);
-    ImGui::Indent();
-    if (const char* label = Item("DLSS calls wait for the GPU queue", "Вызовы DLSS ждут очередь GPU")) {
-        Checkbox(label, s.optiscaler_ngx_lock);
-    }
-    if (const char* label = Item("Vulkan device on a thread of its own", "Устройство Vulkan в отдельном потоке")) {
-        Checkbox(label, s.optiscaler_clean_thread);
-    }
-    if (const char* label = Item("One GPU submit thread", "Один поток отправки GPU")) {
-        const char* modes[] = {BbSettings::MenuText("With its frame generation only", "Только с его генерацией кадров"),
-                               BbSettings::MenuText("Always", "Всегда"), BbSettings::MenuText("Off", "Выкл.")};
-        const int current = s.optiscaler_sync_submit;
-        int index = current == BbSettings::OptiSubmitOn ? 1 : current == BbSettings::OptiSubmitOff ? 2 : 0;
-        if (ImGui::Combo(label, &index, modes, 3)) {
-            Store(s.optiscaler_sync_submit,
-                  index == 1 ? int(BbSettings::OptiSubmitOn)
-                             : index == 2 ? int(BbSettings::OptiSubmitOff) : int(BbSettings::OptiSubmitAuto),
-                  true);
-        }
-        Hint(BbSettings::MenuText(
-            "The parts of the compatibility mode, each applied after a restart. Turn one off only to "
-            "find which one a crash with OptiScaler comes from, and post your log either way.",
-            "Части режима совместимости, каждая применяется после перезапуска. Выключайте их по одной, "
-            "только чтобы найти, из-за какой падает игра с OptiScaler, и в любом случае пришлите лог."));
-    }
-    ImGui::Unindent();
-    ImGui::EndDisabled();
 }
 
 void OutputSection() {
@@ -1773,9 +1019,6 @@ void FpsSection() {
     }
     if (const char* label = Item("Frame time", "Время кадра")) {
         Checkbox(label, s.show_fps_frame_time);
-    }
-    if (const char* label = Item("Upscaler", "Апскейлер")) {
-        Checkbox(label, s.show_fps_upscaler);
     }
     if (const char* label = Item("CPU usage", "Загрузка ЦП")) {
         Checkbox(label, s.show_fps_cpu);
@@ -2134,7 +1377,7 @@ void StepsSection() {
     for (int i = 0; i < Lantern::kStepCount; ++i) StepRow(Lantern::StepId(i));
 }
 
-enum Tab : int { TabUpscaling, TabDisplay, TabPicture, TabGameplay, TabInterface, TabCoop, TabSteps, TabCount };
+enum Tab : int { TabDisplay, TabPicture, TabGameplay, TabInterface, TabCoop, TabSteps, TabCount };
 
 int VisibleTabs() {
     return Lantern::Switches::Get().steps_menu ? TabCount : TabSteps;
@@ -2142,7 +1385,6 @@ int VisibleTabs() {
 
 const char* TabTitle(int tab) {
     switch (tab) {
-    case TabUpscaling: return BbSettings::MenuText("Upscaling", "Апскейлинг");
     case TabDisplay: return BbSettings::MenuText("Display", "Экран");
     case TabPicture: return BbSettings::MenuText("Picture", "Изображение");
     case TabGameplay: return BbSettings::MenuText("Gameplay", "Игра");
@@ -2156,13 +1398,6 @@ void DrawTab(int tab) {
     tab_title = TabTitle(tab);
     ImGui::PushID(tab);
     switch (tab) {
-    case TabUpscaling:
-        UpscalerSection();
-        DlssSection();
-        Fsr3Section();
-        MaskSection();
-        OptiScalerSection();
-        break;
     case TabDisplay:
         OutputSection();
         HdrSection();
@@ -2170,9 +1405,9 @@ void DrawTab(int tab) {
     case TabPicture:
         PictureSection();
         EffectsSection();
+        CameraSection();
         break;
     case TabGameplay:
-        CameraSection();
         CheatsSection();
         break;
     case TabCoop:
@@ -2191,7 +1426,7 @@ void DrawTab(int tab) {
     ImGui::PopID();
 }
 
-int current_tab = TabUpscaling;
+int current_tab = TabDisplay;
 int pending_tab = -1;
 
 void Menu() {
@@ -2305,13 +1540,12 @@ void Menu() {
 
     const float footer_top = ImGui::GetCursorPosY();
     bool restart =
-        s.object_motion != s.startup_object_motion || s.model_lod != s.startup_model_lod ||
+        s.model_lod != s.startup_model_lod ||
         s.live_resolution != s.startup_live_resolution || s.hdr != s.startup_hdr ||
         s.graphics_motion_blur_quality != s.startup_motion_blur_quality ||
         s.graphics_ao_quality != s.startup_ao_quality ||
         s.graphics_shadow_resolution != s.startup_shadow_resolution ||
         s.graphics_local_shadow_resolution != s.startup_local_shadow_resolution ||
-        BbSettings::FrameGenNeedsRestart(s.frame_gen, s.startup_frame_gen, s.fsr_fg_running) ||
         BbSettings::ResolutionNeedsRestart();
     for (int e = 0; e < BbSettings::EffectCount; ++e) {
         restart |= BbSettings::EffectChangeNeedsRestart(e, s.effects[e], s.startup_effects[e]);
@@ -2634,24 +1868,11 @@ void FpsCounter() {
     char text[192];
     int n = 0;
     if (s.show_fps_rate) {
-        const float game = s.frame_gen_game_fps.load(), shown = s.frame_gen_shown_fps.load();
-        if (s.frame_gen_active && game > 1.0f && shown >= game) {
-            n += std::snprintf(text + n, sizeof(text) - n, "%.0f FPS (game %.0f, frame gen %.1fx)", shown, game, shown / game);
-            const float reached = s.frame_gen_reached_pct.load();
-            if (s.frame_gen.load() == BbSettings::FrameGenFsr3 && reached >= 0.0f) {
-                n += std::snprintf(text + n, sizeof(text) - n, "  frame gen: %.0f%% of generated frames shown", reached);
-            }
-        } else {
-            n += std::snprintf(text + n, sizeof(text) - n, "%.0f FPS",
-                               frame_ms_avg > 0.0f ? 1000.0f / frame_ms_avg : 0.0f);
-        }
+        n += std::snprintf(text + n, sizeof(text) - n, "%.0f FPS",
+                           frame_ms_avg > 0.0f ? 1000.0f / frame_ms_avg : 0.0f);
     }
     if (s.show_fps_frame_time) {
         n += std::snprintf(text + n, sizeof(text) - n, "%s%.1f ms", n ? "  " : "", frame_ms_avg);
-    }
-    if (s.show_fps_upscaler) {
-        n += std::snprintf(text + n, sizeof(text) - n, "%s%s", n ? "  " : "",
-                           BbSettings::UpscalerName(s.upscaler));
     }
     if (s.show_fps_cpu || s.show_fps_gpu) {
         const BbUsage::Sample use = BbUsage::Get(s.show_fps_cpu, s.show_fps_gpu);

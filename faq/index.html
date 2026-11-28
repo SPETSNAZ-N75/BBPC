@@ -677,7 +677,7 @@ Loading: begins
           <summary>Does it work on Linux?</summary>
           <div class="answer">
             <p>Yes. Get the <code>linux-x64.tar.gz</code> package, unpack it, and open <b>BBPC-Config</b>, or run <code>./lantern.sh /path/to/CUSA03173</code> from a terminal. It runs natively on Wayland and X11.</p>
-            <p>DLSS Super Resolution works on Linux on RTX cards with NVIDIA's driver. DLSS Frame Generation and FSR Frame Generation (AMD) are Windows only.</p>
+            <p>The game renders at the resolution scale you set (Display › Resolution scale, 25–100% of the output resolution) and scales the picture up itself: there is no upscaler to install or pick.</p>
           </div>
         </details>
       </div>
@@ -693,43 +693,23 @@ Loading: begins
     <div class="qa rv" style="--d:120ms">
       <div class="qa-list">
         <details>
-          <summary>Which upscaler should I use?</summary>
+          <summary>How much below my screen should the game render?</summary>
           <div class="answer">
-            <p><span class="k">Graphics › Upscaler</span>. The upscaler renders the game below your screen's resolution and rebuilds a sharp image, which gives you more FPS.</p>
-            <div class="table-wrap">
-            <table>
-              <tr><th>Your graphics card</th><th>Best choice</th></tr>
-              <tr><td>NVIDIA RTX (20 series and newer)</td><td><b>DLSS</b></td></tr>
-              <tr><td>AMD RX 9000 series</td><td><b>FSR 4</b></td></tr>
-              <tr><td>Other GPUs with the needed Vulkan features</td><td><b>FSR 4.1.1</b> (experimental; the launcher says if your GPU can run it)</td></tr>
-              <tr><td>Any other card</td><td><b>FSR 3</b></td></tr>
-              <tr><td>Fast card, sharpest image without upscaling</td><td><b>DLSS</b> or <b>FSR</b> with the <b>Native AA</b> preset, or <b>TAA</b></td></tr>
-            </table>
-            </div>
-          </div>
-        </details>
-        <details>
-          <summary>Quality preset: Native AA, Quality, Balanced, Performance…</summary>
-          <div class="answer">
-            <p><span class="k">Graphics › Quality preset</span> sets how far below your screen the game renders.</p>
-            <ul>
-              <li><b>Native AA</b>: no upscaling, only anti-aliasing (with DLSS this is DLAA). Best image, lowest FPS.</li>
-              <li><b>Quality (x1.5)</b> and <b>Balanced (x1.7)</b>: a good mix for most PCs.</li>
-              <li><b>Performance (x2)</b> and <b>Ultra Performance (x3)</b>: for slower cards, or 4K screens.</li>
-            </ul>
+            <p><span class="k">Display › Resolution scale</span> is the percentage of the output resolution the game renders at, then scales up to it. 100% renders at the output size; 75% renders three quarters of it, which is softer but faster; 25% is the lowest.</p>
+            <p>Lower it a step at a time until the frame rate holds. <span class="k">Graphics › Best settings for this PC › Recommend…</span> picks one for your card and screen, and the setup guide's styles lean it up or down.</p>
           </div>
         </details>
         <details>
           <summary>How do I get the picture as on the PS4?</summary>
           <div class="answer">
-            <p><span class="k">Looks › PS4 original › Use</span>, or in the game <span class="k">System › PC Looks</span>. It turns the game's own anti-aliasing, depth of field, motion blur and chromatic aberration back on, which BBPC keeps off by default, and adds none of the extra effects. Like the PS4, it plays at your output resolution with no upscaler, so expect fewer FPS than with DLSS or FSR.</p>
-            <p>Picking another look, or <b>Go back</b> at the top of the Looks page, brings your upscaler back. The look you're using shows <b>Selected</b>.</p>
+            <p><span class="k">Looks › PS4 original › Use</span>, or in the game <span class="k">System › PC Looks</span>. It turns the game's own anti-aliasing, depth of field, motion blur and chromatic aberration back on, which BBPC keeps off by default, and adds none of the extra effects. Like the PS4, it plays at the full output resolution, so expect fewer FPS than with a lower resolution scale.</p>
+            <p>Picking another look, or <b>Go back</b> at the top of the Looks page, brings your settings back. The look you're using shows <b>Selected</b>.</p>
           </div>
         </details>
         <details>
           <summary>Output resolution</summary>
           <div class="answer">
-            <p><span class="k">Display › Output resolution</span> is the size of the finished picture, usually your screen's. The upscaler renders below it and fills it in. On cards with 3–4 GB of video memory, 1080p is the safe choice.</p>
+            <p><span class="k">Display › Output resolution</span> is the size of the finished picture, usually your screen's. The game renders at the <b>Resolution scale</b> below it and fills it in. On cards with 3–4 GB of video memory, 1080p is the safe choice.</p>
           </div>
         </details>
         <details>
@@ -768,20 +748,6 @@ Loading: begins
           </div>
         </details>
         <details>
-          <summary>Frame generation and NVIDIA Reflex</summary>
-          <div class="answer">
-            <p><span class="k">Graphics › Frame generation</span> adds generated frames between the game's own. It needs an upscaler (or TAA) on.</p>
-            <ul>
-              <li><b>DLSS</b> frame generation: NVIDIA RTX 40 and 50 series, with Hardware-accelerated GPU scheduling on in Windows. RTX 50 can generate several frames, and <b>dynamic</b> frame generation picks how many for your refresh rate.</li>
-              <li><b>FSR 3.1</b> frame generation: any GPU. Not in menus, movies or with HDR output. Frames stay locked to your display's refresh, and with the Uncapped frame rate the game runs at half your refresh rate so every generated frame is shown.</li>
-              <li><b>FSR Frame Generation (AMD)</b>: AMD's own FSR SDK frame generation, Windows only. FSR 4 frame generation on Radeon RX 9000 with Windows 11, FSR 3.1 on other GPUs. A change applies when the game next starts. If it can't run on your PC, the game uses the built-in FSR 3.1 and the log says why. AMD Anti-Lag 2 is off while it runs. Nobody has played it yet, so tell us how it runs.</li>
-              <li>At a fixed frame rate, frame generation caps the game at your refresh rate divided by the multiplier, so no generated frame is dropped.</li>
-              <li><b>NVIDIA Reflex</b> lowers input lag, and also keeps NVIDIA cards at their boost clocks.</li>
-            </ul>
-            <p>Frame generation feels best when the game already runs at 50–60 FPS or more.</p>
-          </div>
-        </details>
-        <details>
           <summary>HDR</summary>
           <div class="answer">
             <p><span class="k">Display › HDR output</span>. Windows HDR has to be on (Windows Settings › Display › Use HDR). Turning it on or off applies after restarting the game.</p>
@@ -790,7 +756,7 @@ Loading: begins
         <details>
           <summary>In-game menu (Insert or L3 + R3)</summary>
           <div class="answer">
-            <p>Press <b>Insert</b> on the keyboard, or <b>L3 + R3</b> on a controller, to change graphics settings while you play: upscaler, sharpening, the FPS counter and more. Most changes apply at once.</p>
+            <p>Press <b>Insert</b> on the keyboard, or <b>L3 + R3</b> on a controller, to change graphics settings while you play: sharpening, the FPS counter and more. Most changes apply at once.</p>
           </div>
         </details>
       </div>
@@ -1086,7 +1052,7 @@ Loading: begins
           <summary>"Out of video memory", or crashes on a 3–4 GB graphics card</summary>
           <div class="answer">
             <ul>
-              <li>Lower <span class="k">Display › Output resolution</span> to 1080p or less, and use a lower <b>Quality preset</b> (Performance).</li>
+              <li>Lower <span class="k">Display › Output resolution</span> to 1080p or less, and use a lower <b>Resolution scale</b>.</li>
               <li>Use fewer texture or model mods: HD texture packs need much more video memory.</li>
               <li>Close browsers and recorders while playing.</li>
               <li>Keep <span class="k">Engine switches › Use more VRAM for textures</span> off on cards with 4–6 GB.</li>
@@ -1100,7 +1066,7 @@ Loading: begins
             <ul>
               <li>A game left running in the background holds it: end <code>bb-probe.exe</code> in Task Manager (Details), or restart the PC.</li>
               <li>Set the page file to <b>System managed size</b>: Windows Settings › System › About › Advanced system settings › Performance Settings › Advanced › Virtual memory › Change.</li>
-              <li>Or choose a lower output resolution or upscaler preset.</li>
+              <li>Or choose a lower output resolution or resolution scale.</li>
             </ul>
           </div>
         </details>
@@ -1408,7 +1374,6 @@ Loading: begins
           <li>Some lights, smoke and lamp glow missing, and blocky lighting, on some PCs.</li>
           <li>Green or white flashes at doors in the Research Hall, and white or blue screens in the Forbidden Woods.</li>
           <li>FPS dropping after long sessions on some PCs.</li>
-          <li>4K with DLSS or FSR above Performance: light dotted outlines around tree branches.</li>
           <li>Steam Deck: a crash in Game Mode after the intro (Desktop Mode works).</li>
           <li>Falling snow missing in Cainhurst.</li>
           <li>Crashes on graphics cards with 3 GB of video memory.</li>

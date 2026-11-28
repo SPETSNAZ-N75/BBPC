@@ -169,19 +169,6 @@ namespace BloodborneLauncher.Core
                 if (migration.Settled) SaveSoon();
             }
             Ini.Load();
-            // The DLSS model moved from the launcher's settings to lantern.ini (dlss_preset), where the
-            // in-game menu changes it live: an older launcher's choice is carried over once.
-            if (Paths.IsPortDir(Paths.PortDir) && Settings.Str("dlss_preset") is { Length: > 0 } dlss && dlss != "k")
-            {
-                Ini.Set("dlss_preset", dlss);
-                Settings.Set("dlss_preset", "k");
-                SaveSoon();
-            }
-            if (Paths.IsPortDir(Paths.PortDir) && Ini.Raw("dlss_preset")?.ToLowerInvariant() is "e" or "f")
-            {
-                Ini.Set("dlss_preset", "auto");
-                SaveSoon();
-            }
             _iniWarned = false;
             PortChanged?.Invoke();
         }

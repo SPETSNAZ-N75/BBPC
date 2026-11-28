@@ -235,7 +235,7 @@ try
     while (source != null && !File.Exists(Path.Combine(source.FullName, "BBPC-Config", "Views", "EnginePage.cs")))
         source = source.Parent;
     Require(source != null, "The launcher sources are found");
-    foreach (var page in new[] { Path.Combine("BBPC-Config", "Views", "EnginePage.cs"), Path.Combine("BloodborneLauncher", "Views", "EnginePage.cs") })
+    foreach (var page in new[] { Path.Combine("BBPC-Config", "Views", "EnginePage.cs") })
     {
         var keys = System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(Path.Combine(source!.FullName, page)), @"""(\w+)"", exp\)")
             .Select(m => m.Groups[1].Value).Order(StringComparer.Ordinal);
@@ -299,15 +299,24 @@ static void PadSplitChecks()
 
 static void IniChecks(string folder)
 {
+    Require(Choices.ResolutionScale("1.00") == 1.00, "A 1.00 scale is 100 percent");
+    Require(Choices.ResolutionScale("0.50") == 0.50, "A 0.50 scale is half");
+    Require(Choices.ResolutionScale("0.01") == Choices.ResolutionScaleMin, "A scale below the minimum is clamped");
+    Require(Choices.ResolutionScale("9.00") == Choices.ResolutionScaleMax, "A scale above the maximum is clamped");
+    Require(Choices.ResolutionScale("lots") == Choices.ResolutionScaleMax, "A scale that is not a number is 100 percent");
+    Require(Choices.ResolutionScaleText(0.5) == "0.50", "The scale is written with two decimals");
+    Require(Choices.ResolutionScalePercent(0.5) == 50, "Half is 50 percent");
+    Require(Choices.RenderSize(3840, 2160, 0.5) == (1920, 1080), "Half of 4K is 1080p");
+
     Directory.CreateDirectory(folder);
     var file = Path.Combine(folder, "lantern.ini");
-    const string original = "# mine\nupscaler=fsr3\nlauncher_only=kept\n";
+    const string original = "# mine\nresolution_scale=0.85\nlauncher_only=kept\n";
     File.WriteAllText(file, original);
 
     var ini = new IniFile(file);
     ini.Load();
-    Require(ini.LastRead == TextState.Read && ini.Get("upscaler") == "fsr3", "The ini at the given path is read");
-    ini.Set("preset", "2");
+    Require(ini.LastRead == TextState.Read && ini.Get("resolution_scale") == "0.85", "The ini at the given path is read");
+    ini.Set("resolution_scale", "0.80");
     using (new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.None))
     {
         Require(Throws<SettingsUnreadableException>(() => ini.Save()), "A save over a file that cannot be read tells the user");
@@ -315,11 +324,11 @@ static void IniChecks(string folder)
     }
     Require(File.ReadAllText(file) == original, "A file that cannot be read during a save keeps its content");
     Require(Leftovers(folder) == 0, "A refused save leaves no temporary file");
-    Require(ini.Get("preset") == "2", "A refused save keeps the change in the launcher");
+    Require(ini.Get("resolution_scale") == "0.80", "A refused save keeps the change in the launcher");
 
     Require(ini.Save() == SaveOutcome.Written, "Once readable, the save goes through");
     var saved = File.ReadAllText(file);
-    Require(saved.Contains("\npreset=2\n") && saved.Contains("\nlauncher_only=kept\n") && saved.StartsWith("# mine\n"), "The kept change is written with the other keys and the comment");
+    Require(saved.Contains("\nresolution_scale=0.80\n") && saved.Contains("\nlauncher_only=kept\n") && saved.StartsWith("# mine\n"), "The kept change is written with the other keys and the comment");
     Require(File.ReadAllText(SettingsText.BackupOf(file)) == original, "The previous content is kept as lantern.ini.bak");
     Require(!saved.StartsWith('\uFEFF') && File.ReadAllBytes(file)[0] == (byte)'#', "The file is UTF-8 without a byte order mark");
     Require(Leftovers(folder) == 0, "A save leaves no temporary file");
@@ -332,7 +341,7 @@ static void IniChecks(string folder)
     Require(unreadable.Save() == SaveOutcome.Written, "A save after an unreadable load reads the file again");
     var merged = new IniFile(file);
     merged.Load();
-    Require(merged.Get("preset") == "2" && merged.Get("sharpen") == "0" && merged.Get("launcher_only") == "kept", "Defaults from the unreadable load do not replace what the file holds");
+    Require(merged.Get("resolution_scale") == "0.80" && merged.Get("sharpen") == "0" && merged.Get("launcher_only") == "kept", "Defaults from the unreadable load do not replace what the file holds");
 
     var linked = Path.Combine(folder, "linked.ini");
     var otherName = Path.Combine(folder, "linked-other-name.ini");
@@ -351,29 +360,29 @@ static void IniChecks(string folder)
         Console.WriteLine("SKIPPED: replace check (no hard links here)");
     }
 
-    var fgFile = Path.Combine(folder, "frame-gen.ini");
-    File.WriteAllText(fgFile, "frame_gen=fsr3\nupscaler=fsr\n");
-    var launcherIni = new IniFile(fgFile);
+    var scaleFile = Path.Combine(folder, "resolution-scale.ini");
+    File.WriteAllText(scaleFile, "resolution_scale=1.00\nsharpness=0.5\n");
+    var launcherIni = new IniFile(scaleFile);
     launcherIni.Load();
     Require(!launcherIni.ReloadIfChanged(), "An ini nobody else wrote is not reloaded");
-    launcherIni.Set("frame_gen", "fsr");
+    launcherIni.Set("resolution_scale", "0.75");
     launcherIni.Save();
-    Require(File.ReadAllText(fgFile).Contains("frame_gen=fsr\n"), "The launcher's frame generation choice is in lantern.ini before the game starts");
+    Require(File.ReadAllText(scaleFile).Contains("resolution_scale=0.75\n"), "The launcher's resolution scale is in lantern.ini before the game starts");
     Require(!launcherIni.ReloadIfChanged(), "The launcher's own save is not taken for an outside change");
-    var engineStart = new IniFile(fgFile);
+    var engineStart = new IniFile(scaleFile);
     engineStart.Load();
-    Require(engineStart.Get("frame_gen") == "fsr", "The game reads frame_gen=fsr at its first start");
-    File.WriteAllText(fgFile, File.ReadAllText(fgFile).Replace("upscaler=fsr\n", "upscaler=dlss\n"));
-    Require(launcherIni.ReloadIfChanged() && launcherIni.Get("upscaler") == "dlss" && launcherIni.Get("frame_gen") == "fsr",
-        "A game write of another key keeps frame_gen=fsr");
-    File.WriteAllText(fgFile, File.ReadAllText(fgFile).Replace("frame_gen=fsr\n", "frame_gen=off\n"));
-    Require(launcherIni.ReloadIfChanged() && launcherIni.Get("frame_gen") == "off", "A choice made in game shows in the launcher");
-    launcherIni.Set("frame_gen", "fsr");
-    File.WriteAllText(fgFile, File.ReadAllText(fgFile).Replace("upscaler=dlss\n", "upscaler=fsr\n"));
+    Require(engineStart.Get("resolution_scale") == "0.75", "The game reads the resolution scale at its first start");
+    File.WriteAllText(scaleFile, File.ReadAllText(scaleFile).Replace("sharpness=0.5\n", "sharpness=0.7\n"));
+    Require(launcherIni.ReloadIfChanged() && launcherIni.Get("sharpness") == "0.7" && launcherIni.Get("resolution_scale") == "0.75",
+        "A game write of another key keeps the resolution scale");
+    File.WriteAllText(scaleFile, File.ReadAllText(scaleFile).Replace("resolution_scale=0.75\n", "resolution_scale=0.50\n"));
+    Require(launcherIni.ReloadIfChanged() && launcherIni.Get("resolution_scale") == "0.50", "A scale chosen in game shows in the launcher");
+    launcherIni.Set("resolution_scale", "0.75");
+    File.WriteAllText(scaleFile, File.ReadAllText(scaleFile).Replace("sharpness=0.7\n", "sharpness=0.5\n"));
     launcherIni.ReloadIfChanged();
-    Require(launcherIni.Get("frame_gen") == "fsr" && launcherIni.Get("upscaler") == "fsr", "A reload keeps the launcher's unsaved choice");
+    Require(launcherIni.Get("resolution_scale") == "0.75" && launcherIni.Get("sharpness") == "0.5", "A reload keeps the launcher's unsaved choice");
     launcherIni.Save();
-    Require(File.ReadAllText(fgFile).Contains("frame_gen=fsr\n"), "The kept choice is saved over the game's value");
+    Require(File.ReadAllText(scaleFile).Contains("resolution_scale=0.75\n"), "The kept choice is saved over the game's value");
 
     var absent = new IniFile(Path.Combine(folder, "absent", "lantern.ini"));
     absent.Load();
@@ -504,7 +513,7 @@ static int IniStress(string engineWriter, int cycles)
                 Interlocked.Increment(ref readerAbsent);
             else if (read.State == TextState.Unreadable)
                 Interlocked.Increment(ref readerFailures);
-            else if (!read.Text.Contains("\nlauncher_only=kept\n") || !read.Text.Contains("\nupscaler="))
+            else if (!read.Text.Contains("\nlauncher_only=kept\n") || !read.Text.Contains("\nresolution_scale="))
                 Interlocked.Increment(ref readerLost);
         }
     });

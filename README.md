@@ -34,6 +34,35 @@ engine/packaging/linux/build.sh <version> <package-template> <folder with BBPC-C
 
 The publish script first copies the launcher's shared sources to `~/bbpc-config-build`; set `BBPC_CONFIG_TREE` to keep them elsewhere.
 
+## Engine
+
+The engine is the C/C++ Vulkan renderer and runtime in [`engine/`](engine). It needs a C/C++ compiler (clang or GCC), CMake, Ninja, `pkg-config` with the Vulkan and SDL3 development files, and the Rust stable toolchain (`cargo`, used for the instruction scanner). On Ubuntu 24.04, `engine/packaging/linux/setup-ubuntu.sh` installs that environment:
+
+```bash
+sudo engine/packaging/linux/setup-ubuntu.sh
+```
+
+Build it from the `engine/` folder:
+
+```bash
+cd engine
+./build.sh
+```
+
+The script configures the renderer in `engine/out/gpu/`, builds it together with the asset helpers, and writes the result to `engine/out/` (`bb-probe`, `bb-gpu-capabilities`, `libbbgpu.so` in `out/gpu/`, and the generated assets). For quicker iteration, `BB_GATE=fast ./build.sh` disables LTO and PGO; `BB_JOBS=N ./build.sh` limits parallel jobs on low-memory machines.
+
+Run the build from the checkout against your own game folder:
+
+```bash
+BB_GAME_DIR=/path/to/CUSA03173 ./run.sh
+```
+
+To build the Linux release archive (engine plus the launcher built above), use:
+
+```bash
+engine/packaging/linux/build.sh <version> <package-template> <folder with BBPC-Config and BBPC>
+```
+
 ## Credits
 
 BBPC is a modified version of upstream Bloodborne PC work. Its engine and launcher incorporate code and contributions from:

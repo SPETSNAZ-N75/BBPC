@@ -1705,9 +1705,9 @@ namespace BloodborneLauncher
             GameEnvironment.ResolutionPatchChoice = null;
             var (outW, outH) = Choices.OutputSize(ini.Get("output_res", "1920x1080"));
             // With a 1920 × 1080 output, such a patch makes the game draw at its size itself: the
-            // upscaler then runs at 1:1 (DLAA whatever the preset) and in-game preset changes crashed
+            // render resolution scale would have no effect and in-game resolution changes crashed
             // (Discord, 3440 × 1440). Its size as the output resolution keeps the shape and lets the
-            // presets work: offered once per set of patches.
+            // scale work: offered once per set of patches.
             if ((outW, outH) == (1920, 1080) &&
                 Patches.ResolutionSetting(GameEnvironment.PatchesDir(s)) is { Count: > 0 } native &&
                 native.Select(p => System.Text.RegularExpressions.Regex.Match(p.Name, @"(\d{3,5})x(\d{3,5})"))
@@ -1719,10 +1719,10 @@ namespace BloodborneLauncher
                 if (s.Str("resolution_patch_native") != names)
                 {
                     var choice = Prompt.Choose(L.F($"Use {patchW} × {patchH} as the output resolution?"),
-                        names + L.F($" makes the game draw at {patchW} × {patchH} by itself, so the upscaler preset can't lower ") +
-                        L.T("the render resolution (the upscaler runs as DLAA / native AA).\n\n") +
+                        names + L.F($" makes the game draw at {patchW} × {patchH} by itself, so the render resolution scale can't lower ") +
+                        L.T("the render resolution.\n\n") +
                         L.F($"Setting the output resolution to {patchW} × {patchH} instead gives the same picture and shape, ") +
-                        L.T("and the presets (Quality, Balanced, Performance) work. The patch is then left out while that output is set."),
+                        L.T("and the render resolution scale works. The patch is then left out while that output is set."),
                         L.T("Cancel"), L.F($"Use {patchW} × {patchH}"), L.T("Keep the patch"));
                     if (choice <= 0) return;
                     if (choice == 1)
@@ -1731,7 +1731,7 @@ namespace BloodborneLauncher
                         ini.Save();
                         (outW, outH) = (patchW, patchH);
                         GameEnvironment.ResolutionPatchChoice = "skip";
-                        ws.Log(L.F($"Output resolution {patchW} × {patchH}; {names} left out (presets work)."), LogLevel.Step);
+                        ws.Log(L.F($"Output resolution {patchW} × {patchH}; {names} left out (the render scale works)."), LogLevel.Step);
                     }
                     else
                     {

@@ -681,17 +681,6 @@ bool Instance::CreateDevice() {
         return std::find(available_extensions.begin(), available_extensions.end(), extension) !=
                available_extensions.end();
     };
-    if (BbSettings::Get().startup_effects[BbSettings::EffectRayTracing] &&
-        vk12_features.bufferDeviceAddress && vk13_features.synchronization2 &&
-        feature_chain.get<vk::PhysicalDeviceAccelerationStructureFeaturesKHR>().accelerationStructure &&
-        feature_chain.get<vk::PhysicalDeviceRayQueryFeaturesKHR>().rayQuery &&
-        extension_available(VK_KHR_ACCELERATION_STRUCTURE_EXTENSION_NAME) &&
-        extension_available(VK_KHR_DEFERRED_HOST_OPERATIONS_EXTENSION_NAME) &&
-        extension_available(VK_KHR_RAY_QUERY_EXTENSION_NAME)) {
-        ray_query = add_extension(VK_KHR_DEFERRED_HOST_OPERATIONS_EXTENSION_NAME) &&
-                    add_extension(VK_KHR_ACCELERATION_STRUCTURE_EXTENSION_NAME) &&
-                    add_extension(VK_KHR_RAY_QUERY_EXTENSION_NAME);
-    }
     fsr4vk = Fsr4Vk::FilesPresent() && features.shaderInt16 &&
              features.shaderStorageImageReadWithoutFormat &&
              features.shaderStorageImageWriteWithoutFormat && vk12_features.shaderFloat16 &&
@@ -1169,7 +1158,6 @@ void Instance::CreateAllocator() {
     }();
     const VmaAllocatorCreateInfo allocator_info = {
         .flags = VMA_ALLOCATOR_CREATE_BUFFER_DEVICE_ADDRESS_BIT,
-        .preferredLargeHeapBlockSize = block_size,
         .physicalDevice = physical_device,
         .device = *device,
         .preferredLargeHeapBlockSize = block_size,

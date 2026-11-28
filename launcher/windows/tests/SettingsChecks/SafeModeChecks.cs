@@ -22,11 +22,12 @@ static class SafeModeChecks
 
     private static string FindEnvironment()
     {
-        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
-        {
-            var path = Path.Combine(dir.FullName, "launcher", "BloodborneLauncher", "Core", "GameEnvironment.cs");
-            if (File.Exists(path)) return path;
-        }
+        foreach (var parts in new[] { new[] { "launcher", "windows", "Core" }, new[] { "launcher", "BloodborneLauncher", "Core" } })
+            for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
+            {
+                var path = Path.Combine(new[] { dir.FullName }.Concat(parts).Append("GameEnvironment.cs").ToArray());
+                if (File.Exists(path)) return path;
+            }
         throw new FileNotFoundException("GameEnvironment.cs");
     }
 }

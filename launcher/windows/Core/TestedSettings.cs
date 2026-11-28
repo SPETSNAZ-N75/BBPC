@@ -13,10 +13,7 @@ namespace BloodborneLauncher.Core
         public static readonly Setting[] All =
         {
             new("effect_dynamic_shadows", L.T("Shadows from dynamic lights"), "0", "1"),
-            new("reflex", L.T("NVIDIA Reflex"), "on", "on"),
             new("reactive", L.T("Reactive mask"), "0", "0"),
-            new("dlss_preset", L.T("DLSS preset"), "k", "k"),
-            new("dlss_auto_exposure", L.T("DLSS auto exposure"), "0", "0"),
             new("exp_vram_cleanup", L.T("VRAM cleanup"), "1", "1", true),
             new("exp_frame_pacing", L.T("Precise frame pacing"), "1", "1", true),
             new("exp_vram_budget", L.T("Use more VRAM for textures"), "1", "1", true),

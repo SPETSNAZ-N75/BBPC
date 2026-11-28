@@ -315,7 +315,7 @@ void Feed(Clock::time_point now) {
 void Install(std::uint8_t* image) {
     const auto& switches = Lantern::Switches::Get();
     g_log = switches.rt_light_list_log;
-    g_feed = switches.rt_game_lights && BbSettings::Get().startup_effects[BbSettings::EffectRayTracing];
+    g_feed = false; // Ray traced lighting was removed.
     if (!g_log && !g_feed) {
         return;
     }

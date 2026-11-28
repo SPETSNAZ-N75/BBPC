@@ -109,77 +109,10 @@ void Set(Values& v, const std::string& key, const std::string& value) {
                         "or tr, zh_CN)\n",
                         value.c_str());
         }
-    } else if (key == "upscaler") {
-        for (int u = 0; u < UpscalerCount; ++u) {
-            if (value == UpscalerName(u)) {
-                v.upscaler = u;
-            }
-        }
-    } else if (key == "frame_gen") {
-        v.frame_gen = value == "dlss"                     ? FrameGenDlss
-                      : value == "fsr"                    ? FrameGenFsr
-                      : (value == "fsr3" || value == "1") ? FrameGenFsr3
-                                                          : FrameGenOff;
-    } else if (key == "frame_gen_even_pacing") {
-        v.frame_gen_cap = i != 0;
-    } else if (key == "frame_gen_frames") {
-        v.frame_gen_frames = std::clamp(i, 1, FrameGenFramesMax);
-    } else if (key == "reflex") {
-        int mode = -1;
-        for (int m = 0; m < ReflexCount; ++m) {
-            if (value == ReflexNames[m] || value == std::to_string(m)) {
-                mode = m;
-            }
-        }
-        if (mode < 0) {
-            std::printf("Settings: unknown reflex '%s' (expected off, on or boost); on\n", value.c_str());
-        }
-        v.reflex = mode < 0 ? ReflexOn : mode;
-    } else if (key == "anti_lag") {
-        v.anti_lag = i != 0;
-    } else if (key == "render_scale") {
-        v.render_scale = Clamp(std::isfinite(f) && f > 0.0f ? f : 1.3f, RenderScaleMin, RenderScaleMax);
-    } else if (key == "mip_bias") {
-        v.mip_bias = Clamp(std::isfinite(f) ? f : 0.0f, MipBiasMin, MipBiasMax);
-    } else if (key == "upscale_before_post") {
-        v.upscale_before_post = i != 0;
-    } else if (key == "dlss_jitter_fade") {
-        v.dlss_jitter_fade = i != 0;
-    } else if (key == "dlss_auto_exposure") {
-        v.dlss_auto_exposure = i != 0;
-    } else if (key == "preset") {
-        v.preset = std::clamp(i, 0, PresetCount - 1);
     } else if (key == "sharpen") {
         v.sharpen = i != 0;
     } else if (key == "sharpness") {
         v.sharpness = Clamp(f, 0.0f, 2.0f);
-    } else if (key == "jitter") {
-        v.jitter = i != 0;
-    } else if (key == "reactive") {
-        v.reactive = i != 0;
-    } else if (key == "object_motion") {
-        v.object_motion = i != 0;
-    } else if (key == "reactive_scale") {
-        v.reactive_scale = Clamp(f, 0.0f, 16.0f);
-    } else if (key == "reactive_threshold") {
-        v.reactive_threshold = Clamp(f, 0.0f, 1.0f);
-    } else if (key == "reactive_max") {
-        v.reactive_max = Clamp(f, 0.0f, 1.0f);
-    } else if (key == "frame_gen_dynamic") {
-        v.frame_gen_dynamic = i != 0;
-    } else if (key == "frame_gen_target_fps") {
-        v.frame_gen_target_fps = std::clamp(i, 0, 1000);
-    } else if (key == "fsr3_velocity_factor") {
-        v.fsr3_velocity_factor = Clamp(f, 0.0f, 1.0f);
-    } else if (key == "fsr3_reactiveness_scale") {
-        v.fsr3_reactiveness_scale = Clamp(f, 0.0f, 4.0f);
-    } else if (key == "fsr3_shading_change_scale") {
-        v.fsr3_shading_change_scale = Clamp(f, 0.0f, 4.0f);
-    } else if (key == "fsr3_accumulation") {
-        v.fsr3_accumulation = Clamp(f, 0.0f, 1.0f);
-    } else if (key == "fsr3_min_disocclusion") {
-        v.fsr3_min_disocclusion = Clamp(f, -1.0f, 1.0f);
-    } else if (key == "debug_view") {
     } else if (key == "show_fps") {
         v.show_fps = i != 0;
     } else if (key == "coop_status") {
@@ -999,24 +932,10 @@ void Load() {
         g_settings_write_failed.store(true, std::memory_order_relaxed);
         std::printf("Settings: lantern.ini could not be read; the defaults are used and nothing is saved this run\n");
     }
-    if (const char* env = std::getenv("BB_UPSCALER")) {
-        v.upscaler = UpscalerOff;
-        for (int u = 0; u < UpscalerCount; ++u) {
-            if (std::strcmp(env, UpscalerName(u)) == 0) v.upscaler = u;
-        }
-    }
     const std::pair<const char*, const char*> env_keys[] = {
-        {"BB_FSR_SHARPNESS", "sharpness"},        {"BB_JITTER", "jitter"},
-        {"BB_REACTIVE", "reactive"},              {"BB_REACTIVE_SCALE", "reactive_scale"},
-        {"BB_REACTIVE_THRESHOLD", "reactive_threshold"}, {"BB_REACTIVE_MAX", "reactive_max"},
-        {"BB_UPSCALE_PRESET", "preset"},            {"BB_OBJECT_MOTION", "object_motion"},
         {"BB_HDR", "hdr"},                          {"BB_HDR_PAPER_WHITE", "hdr_paper_white"},
         {"BB_HDR_PEAK", "hdr_peak"},                {"BB_HDR_BOOST", "hdr_boost"},
-        {"BB_HDR_MODE", "hdr_mode"},                {"BB_FRAME_GEN", "frame_gen"},
-        {"BB_FRAME_GEN_CAP", "frame_gen_even_pacing"},     {"BB_DLSS_PRESET", "dlss_preset"},
-        {"BB_DLSS_MIP_BIAS", "dlss_mip_bias"},   {"BB_FRAME_GEN_FRAMES", "frame_gen_frames"},
-        {"BB_REFLEX", "reflex"},                   {"BB_RENDER_SCALE", "render_scale"},
-        {"BB_MIP_BIAS", "mip_bias"},               {"BB_DLSS_JITTER_FADE", "dlss_jitter_fade"},
+        {"BB_HDR_MODE", "hdr_mode"},
     };
     for (const auto& [env, key] : env_keys) {
         if (const char* value = std::getenv(env)) {
@@ -1026,15 +945,10 @@ void Load() {
     if (std::getenv("BB_HDR_PEAK")) {
         v.hdr_peak_auto = false;
     }
-    v.startup_preset = v.preset;
-    v.startup_render_scale = v.render_scale;
-    v.startup_frame_gen = v.frame_gen;
-    v.startup_upscaler = v.upscaler;
     v.startup_motion_blur_quality = v.graphics_motion_blur_quality;
     v.startup_ao_quality = v.graphics_ao_quality;
     v.startup_shadow_resolution = v.graphics_shadow_resolution;
     v.startup_local_shadow_resolution = v.graphics_local_shadow_resolution;
-    v.startup_object_motion = v.object_motion;
     for (int e = 0; e < EffectCount; ++e) {
         v.startup_effects[e] = v.effects[e];
     }
@@ -1050,39 +964,13 @@ void Load() {
 void ConfigureUpscalerSupport(bool fsr4, bool fsr411, bool dlss, bool fsr_sdk, bool fsr4_to_sdk,
                               bool xess) {
     auto& v = Get();
-    v.fsr4_supported = fsr4 && !(fsr4_to_sdk && fsr_sdk);
-    v.fsr411_supported = fsr4 && fsr411;
-    v.dlss_supported = dlss;
-    v.fsr_sdk_supported = fsr_sdk;
-    v.xess_supported = xess;
-    const int requested = v.upscaler;
-    if (requested == UpscalerFsr4 && fsr4_to_sdk && fsr_sdk) {
-        std::printf("Upscaler: fsr4 runs through AMD's FSR SDK on this GPU: the built-in FSR 4 model is "
-                    "far slower on Radeon (BB_FSR4_BUILTIN_AMD=1 keeps it)\n");
-        v.upscaler = UpscalerFsr;
-    } else if (requested == UpscalerFsr && !fsr_sdk) {
-        v.fsr4_problem = "FSR needs the AMD FSR SDK files (engine/fsr_sdk); using FSR 3.1";
-        std::printf("Upscaler: fsr unavailable (AMD FSR SDK files missing or GPU unsupported); falling back to FSR 3.1 before the first frame\n");
-        v.upscaler = UpscalerFsr3;
-    } else if (requested == UpscalerDlss && !dlss) {
-        v.fsr4_problem = "DLSS needs an NVIDIA RTX GPU, its driver's NGX and nvngx_dlss; using FSR 3.1";
-        std::printf("Upscaler: dlss unavailable; falling back to FSR 3.1 before the first frame\n");
-        v.upscaler = UpscalerFsr3;
-    } else if (requested == UpscalerXess && !xess) {
-        v.fsr4_problem = "XeSS needs Windows, Intel's libxess.dll (engine/xess) and a GPU it supports; using FSR 3.1";
-        std::printf("Upscaler: xess unavailable; falling back to FSR 3.1 before the first frame\n");
-        v.upscaler = UpscalerFsr3;
-    } else if (requested == UpscalerFsr411 && !v.fsr411_supported && v.fsr4_supported) {
-        v.fsr4_problem = "FSR 4.1.1 needs its fsr4_411 files and a GPU that runs its shaders; using FSR 4";
-        std::printf("Upscaler: fsr411 unavailable (GPU or fsr4_411 files); falling back to FSR 4 before the first frame\n");
-        v.upscaler = UpscalerFsr4;
-    } else if ((requested == UpscalerFsr4 && !v.fsr4_supported) ||
-        (requested == UpscalerFsr411 && !v.fsr411_supported)) {
-        v.fsr4_problem = "GPU does not support the selected FSR 4 shaders; using FSR 3.1";
-        std::printf("Upscaler: %s unsupported on this GPU; falling back to FSR 3.1 before the first frame\n",
-                    UpscalerName(requested));
-        v.upscaler = UpscalerFsr3;
-    }
+    (void)fsr4;
+    (void)fsr411;
+    (void)dlss;
+    (void)fsr_sdk;
+    (void)fsr4_to_sdk;
+    (void)xess;
+    v.upscaler = UpscalerOff;
 }
 
 bool FixedRenderSession() {
@@ -1091,18 +979,12 @@ bool FixedRenderSession() {
 }
 
 int RenderPreset() {
-    const auto& v = Get();
-    return FixedRenderSession() ? v.startup_preset :
-        v.upscaler == UpscalerTaa ? NativeAA : v.preset.load();
+    return NativeAA;
 }
 
 bool ResolutionNeedsRestart() {
     const auto& v = Get();
-    return FixedRenderSession() &&
-        (v.preset != v.startup_preset || v.output_res != v.startup_output_res ||
-         (v.preset == PresetCustom && v.render_scale != v.startup_render_scale) ||
-         (v.upscaler == UpscalerOff) != (v.startup_upscaler == UpscalerOff) ||
-         (v.upscaler == UpscalerTaa) != (v.startup_upscaler == UpscalerTaa));
+    return FixedRenderSession() && v.output_res != v.startup_output_res;
 }
 
 namespace {
@@ -1118,30 +1000,8 @@ KeyList CurrentKeys() {
     };
     const auto flag = [](bool value) { return std::string(value ? "1" : "0"); };
     put("menu_language", MenuLanguageCodes[int(v.menu_language.load())]);
-    put("upscaler", UpscalerName(v.upscaler));
-    put("preset", std::to_string(v.preset.load()));
-    put("frame_gen", FrameGenNames[std::clamp(v.frame_gen.load(), 0, FrameGenCount - 1)]);
-    put("frame_gen_even_pacing", flag(v.frame_gen_cap));
-    put("frame_gen_frames", std::to_string(std::clamp(v.frame_gen_frames.load(), 1, FrameGenFramesMax)));
-    put("reflex", ReflexNames[std::clamp(v.reflex.load(), 0, ReflexCount - 1)]);
-    put("anti_lag", flag(v.anti_lag));
-    put("render_scale", fixed(v.render_scale, 2));
-    put("mip_bias", fixed(v.mip_bias, 2));
     put("sharpen", flag(v.sharpen));
     put("sharpness", fixed(v.sharpness, 2));
-    put("jitter", flag(v.jitter));
-    put("reactive", flag(v.reactive));
-    put("object_motion", flag(v.object_motion));
-    put("reactive_scale", fixed(v.reactive_scale, 2));
-    put("reactive_threshold", fixed(v.reactive_threshold, 2));
-    put("reactive_max", fixed(v.reactive_max, 2));
-    put("frame_gen_dynamic", flag(v.frame_gen_dynamic));
-    put("frame_gen_target_fps", std::to_string(v.frame_gen_target_fps.load()));
-    put("fsr3_velocity_factor", fixed(v.fsr3_velocity_factor, 3));
-    put("fsr3_reactiveness_scale", fixed(v.fsr3_reactiveness_scale, 3));
-    put("fsr3_shading_change_scale", fixed(v.fsr3_shading_change_scale, 3));
-    put("fsr3_accumulation", fixed(v.fsr3_accumulation, 3));
-    put("fsr3_min_disocclusion", fixed(v.fsr3_min_disocclusion, 3));
     put("show_fps", flag(v.show_fps));
     put("coop_status", flag(v.coop_status));
     put("coop_hud_ping", flag(v.coop_hud_ping));
@@ -1155,7 +1015,6 @@ KeyList CurrentKeys() {
     put("voice_volume", fixed(v.voice_volume, 2));
     put("show_fps_rate", flag(v.show_fps_rate));
     put("show_fps_frame_time", flag(v.show_fps_frame_time));
-    put("show_fps_upscaler", flag(v.show_fps_upscaler));
     put("show_fps_cpu", flag(v.show_fps_cpu));
     put("show_fps_gpu", flag(v.show_fps_gpu));
     put("compile_note", flag(v.show_compile_note));
@@ -1172,13 +1031,6 @@ KeyList CurrentKeys() {
     put("fps_text_opacity", fixed(v.fps_text_opacity, 2));
     put("fps_border", flag(v.fps_border));
     put("hide_cursor", flag(v.hide_cursor));
-    put("fsr4_auto_exposure", flag(v.fsr4_auto_exposure));
-    put("fsr4_invert_jitter", flag(v.fsr4_invert_jitter));
-    put("dlss_preset", DlssPresetText(v.dlss_preset));
-    put("dlss_mip_bias", flag(v.dlss_mip_bias));
-    put("dlss_auto_exposure", flag(v.dlss_auto_exposure));
-    put("dlss_jitter_fade", flag(v.dlss_jitter_fade));
-    put("upscale_before_post", flag(v.upscale_before_post));
     put("optiscaler_compat", flag(v.optiscaler_compat));
     put("optiscaler_ngx_lock", flag(v.optiscaler_ngx_lock));
     put("optiscaler_clean_thread", flag(v.optiscaler_clean_thread));

@@ -52,7 +52,10 @@ static class OnlineMigrationChecks
         Require(OnlineSettings.MigrateIniFile(ini).State == OnlineSettings.IniMigration.Unchanged, "A second start changes nothing");
 
         File.WriteAllText(ini, superMedo);
-        File.SetAttributes(ini, FileAttributes.ReadOnly);
+        // A read-only file does not stop a replace on Linux (the folder does), and a read-only
+        // folder does not stop it on Windows (the file does).
+        if (OperatingSystem.IsWindows()) File.SetAttributes(ini, FileAttributes.ReadOnly);
+        else File.SetUnixFileMode(folder, UnixFileMode.UserRead | UnixFileMode.UserExecute);
         try
         {
             var refused = OnlineSettings.MigrateIniFile(ini);
@@ -62,7 +65,8 @@ static class OnlineMigrationChecks
         }
         finally
         {
-            File.SetAttributes(ini, FileAttributes.Normal);
+            if (OperatingSystem.IsWindows()) File.SetAttributes(ini, FileAttributes.Normal);
+            else File.SetUnixFileMode(folder, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         }
 
         var settings = (JsonObject)JsonNode.Parse("""{ "online_password": "secret", "hd_name": "Hunter" }""")!;

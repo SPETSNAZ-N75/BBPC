@@ -7,94 +7,19 @@ namespace BloodborneLauncher.Views
 {
     public sealed class GraphicsPage : LauncherPage
     {
-        private readonly TextBlock? _upscalerHint, _dlssHint, _frameGenHint;
-        private TextBlock? _motionBlurHint;
         private readonly SettingRow _glowSizeCard;
-        private readonly SettingRow? _presetCard, _renderScaleCard, _sharpenCard, _sharpnessCard, _mipBiasCard;
-        private readonly SettingRow? _frameGenFramesCard, _frameGenDynamicCard, _reflexCard, _frameGenCapCard;
 
-        public GraphicsPage() : base(L.T("Graphics"),
-            OperatingSystem.IsWindows()
-                ? L.T("Stored in lantern.ini; the upscaler can also be changed in game (Insert or L3 + R3).")
-                : L.T("Stored in lantern.ini."))
+        public GraphicsPage() : base(L.T("Graphics"), L.T("Stored in lantern.ini."))
         {
             Add(Card(SymbolRegular.Gauge24, L.T("Best settings for this PC"), Hardware.Detect().Summary,
                 SmallButton(L.T("Recommend…"), SymbolRegular.Sparkle24, (_, _) => MainWindow.Instance!.OfferBestSettings(firstRun: false)), out _));
 
             var windows = OperatingSystem.IsWindows();
-            if (windows)
-            {
-                Group(L.T("Upscaler"));
-                var fsr411 = Fsr4VkFound();
-                if (Ini.Get("upscaler") is "fsr4" || (!fsr411 && Ini.Get("upscaler") == "fsr411")) Ini.Set("upscaler", "fsr");
-                IniCombo(SymbolRegular.Sparkle24, L.T("Upscaler"), null,
-                    fsr411 ? Choices.Upscalers : Choices.Upscalers.Where(c => c.Value != "fsr411").ToArray(), "upscaler", changed: UpdateUpscaler);
-                _upscalerHint = (TextBlock)((SettingRow)Body.Children[^1]).Tag!;
 
-                IniCombo(SymbolRegular.ZoomIn24, L.T("Quality preset"), L.T("How far below the output resolution the game renders"),
-                    Choices.Presets, "preset", changed: UpdateUpscaler);
-                _presetCard = (SettingRow)Body.Children[^1];
-                SliderRow(SymbolRegular.SlideSize24, L.T("Render scale (Custom preset)"),
-                    L.T("Output size divided by this is the render size: 1.00 renders at the output, 1.30 a little below, 3.00 like Ultra Performance. FSR 4 and DLSS use the nearest preset's model"),
-                    1.0, 3.0, 0.05, () => ParseDouble(Ini.Get("render_scale", "1.30"), 1.3), v => Ini.Set("render_scale", Fmt(v)), format: "x0.00", valueWidth: 56);
-                _renderScaleCard = (SettingRow)Body.Children[^1];
-
-                IniToggle(SymbolRegular.Eyedropper24, L.T("Sharpening (RCAS)"), L.T("Works with every option above, TAA included: turn it up if the picture looks soft"), "sharpen");
-                _sharpenCard = (SettingRow)Body.Children[^1];
-                SliderRow(SymbolRegular.SlideSize24, L.T("Sharpening strength"), L.T("Up to 1: the upscaler's own sharpening. Above 1: an extra pass"), 0, 2, 0.05,
-                    () => ParseDouble(Ini.Get("sharpness"), 0.5), v => Ini.Set("sharpness", Fmt(v)));
-                _sharpnessCard = (SettingRow)Body.Children[^1];
-                SliderRow(SymbolRegular.Image24, L.T("Texture mip bias"),
-                    L.T("Added to the texture detail the upscaler asks for: below 0 sharper textures (more shimmer), above 0 softer. 0 is the upscaler's own"),
-                    -2, 1, 0.05, () => ParseDouble(Ini.Get("mip_bias", "0"), 0), v => Ini.Set("mip_bias", Fmt(v)), format: "+0.00;-0.00;0.00", valueWidth: 56);
-                _mipBiasCard = (SettingRow)Body.Children[^1];
-                IniToggle(SymbolRegular.ArrowMove24, L.T("Object motion vectors"), L.T("Less ghosting on characters; costs about 10% FPS"), "object_motion");
-
-                var dlssMore = Advanced(L.T("DLSS options"));
-                IniCombo(SymbolRegular.BrainCircuit24, L.T("DLSS model"),
-                    L.T("Which NVIDIA model DLSS runs. Also in game (Insert or L3 + R3), where it changes at once"), Choices.DlssModels, "dlss_preset", into: dlssMore);
-                ToggleRow(SymbolRegular.BrightnessHigh24, L.T("DLSS auto exposure"),
-                    L.T("DLSS works out each frame's exposure itself, for the game's finished frame too. Can calm ghosting in dark scenes"),
-                    () => Ini.Get("dlss_auto_exposure", "0") == "1", v => Ini.Set("dlss_auto_exposure", v ? "1" : "0"), dlssMore);
-                ToggleRow(SymbolRegular.Image24, L.T("DLSS sharper textures"),
-                    L.T("One more mip level of texture detail under DLSS, as NVIDIA's guide asks. Off: the render-to-output ratio only"),
-                    () => Ini.Get("dlss_mip_bias", "1") != "0", v => Ini.Set("dlss_mip_bias", v ? "1" : "0"), dlssMore);
-                Add(Card(SymbolRegular.DeveloperBoard24, "DLSS", "", null, out _dlssHint), dlssMore);
-
-                Group(L.T("Frame generation"));
-                IniCombo(SymbolRegular.FastForward24, L.T("Frame generation"),
-                    L.T("Extra frames between the game's own: smoother motion, a little more input lag. Needs an upscaler. Off by default"),
-                    Choices.FrameGeneration, "frame_gen", changed: UpdateUpscaler);
-                _frameGenHint = (TextBlock)((SettingRow)Body.Children[^1]).Tag!;
-                IniCombo(SymbolRegular.Layer24, L.T("DLSS generated frames"),
-                    L.T("Frames shown per frame the game renders. More than 2x needs an RTX 50 GPU; the engine keeps to what the GPU allows"),
-                    Choices.FrameGenFrames, "frame_gen_frames");
-                _frameGenFramesCard = (SettingRow)Body.Children[^1];
-                IniToggle(SymbolRegular.TopSpeed24, L.T("DLSS dynamic frame generation"),
-                    L.T("RTX 50: the driver picks 2x, 3x or 4x moment by moment to reach your refresh rate, up to the generated frames above. Fewer generated frames when the game is fast: less lag, fewer artifacts. Also in game, with a target FPS"), "frame_gen_dynamic");
-                _frameGenDynamicCard = (SettingRow)Body.Children[^1];
-                IniCombo(SymbolRegular.Flash24, L.T("NVIDIA Reflex"),
-                    L.T("Keeps the GPU's queue short for lower input lag. Always on while DLSS Frame Generation runs"),
-                    Choices.Reflex, "reflex");
-                _reflexCard = (SettingRow)Body.Children[^1];
-                IniToggle(SymbolRegular.Flash24, L.T("AMD Anti-Lag 2"),
-                    L.T("Lower input lag on AMD drivers that offer it; does nothing on other GPUs. Turns itself off until the next start if the driver holds the game too long"),
-                    "anti_lag");
-                IniToggle(SymbolRegular.Timer24, L.T("Frame generation: even pacing (Uncapped)"),
-                    L.T("With the Uncapped frame rate: the game at the refresh rate divided by the frames shown per game frame, so every generated frame reaches the screen. A fixed rate (30 to 144) always gets this cap when it is 20 FPS or more, so this switch only changes Uncapped"), "frame_gen_even_pacing");
-                _frameGenCapCard = (SettingRow)Body.Children[^1];
-            }
-            else
-            {
-                // The Linux build ships without upscaling (FSR, DLSS and frame generation): no
-                // upscaler, preset, DLSS or frame-generation rows. Sharpening stays, on its own.
-                Group(L.T("Sharpening"));
-                IniToggle(SymbolRegular.Eyedropper24, L.T("Sharpening (RCAS)"), L.T("Turn it up if the picture looks soft"), "sharpen");
-                _sharpenCard = (SettingRow)Body.Children[^1];
-                SliderRow(SymbolRegular.SlideSize24, L.T("Sharpening strength"), L.T("Up to 1: an extra sharpening pass; 0.5 is the default"), 0, 2, 0.05,
-                    () => ParseDouble(Ini.Get("sharpness"), 0.5), v => Ini.Set("sharpness", Fmt(v)));
-                _sharpnessCard = (SettingRow)Body.Children[^1];
-            }
+            Group(L.T("Sharpening"));
+            IniToggle(SymbolRegular.Eyedropper24, L.T("Sharpening (RCAS)"), L.T("Turn it up if the picture looks soft"), "sharpen");
+            SliderRow(SymbolRegular.SlideSize24, L.T("Sharpening strength"), L.T("Up to 1: an extra sharpening pass; 0.5 is the default"), 0, 2, 0.05,
+                () => ParseDouble(Ini.Get("sharpness"), 0.5), v => Ini.Set("sharpness", Fmt(v)));
 
             Group(L.T("Picture"));
             var picture = new StackPanel();
@@ -114,7 +39,7 @@ namespace BloodborneLauncher.Views
             {
                 Group(L.T("Menus"));
                 _ui4k = ToggleRow(SymbolRegular.ZoomIn24, L.T("4K menus"),
-                    L.T("Menus, icons and item pictures upscaled 4x on your PC from your own game files. Nothing is downloaded but the upscaler"),
+                    L.T("Menus, icons and item pictures upscaled 4x on your PC from your own game files. Nothing is downloaded but the scaling tool"),
                     () => UiUpscale.Ready && Ini.Get("ui_4k", "1") != "0", v =>
                     {
                         Ini.Set("ui_4k", v ? "1" : "0");
@@ -148,14 +73,12 @@ namespace BloodborneLauncher.Views
             IniCombo(SymbolRegular.Camera24, L.T("Follow camera"), L.T("Original keeps the game's camera distance, angle and follow speed at 60 FPS and above"), Choices.CameraTuning, "camera_tuning");
             foreach (var effect in Choices.Effects)
             {
-                // The Linux build ships without these: no GTAO, ray traced lighting or GI.
-                if (!windows && effect.Key is "effect_gtao" or "effect_ray_tracing" or "effect_gi") continue;
-                var motionBlur = effect.Key == "effect_motion_blur";
-                IniToggle(EffectIcon(effect.Key), effect.Title, effect.Hint, effect.Key, changed: motionBlur ? UpdateUpscaler : null);
-                if (motionBlur) _motionBlurHint = ((SettingRow)Body.Children[^1]).Hint;
+                // The Linux build ships without these: no GTAO or GI.
+                if (!windows && effect.Key is "effect_gtao" or "effect_gi") continue;
+                IniToggle(EffectIcon(effect.Key), effect.Title, effect.Hint, effect.Key);
                 if (effect.Key == "effect_gtao")
                     IniCombo(SymbolRegular.Color24, L.T("Ambient occlusion quality"),
-                        L.T("Regular GTAO is unchanged. High traces three visibility-bitmask GTAO directions at the full internal render resolution (follows DLSS/FSR scaling) and applies a depth/normal-aware denoiser for sharper, more stable contact shadows. Higher GPU cost; needs Better ambient occlusion (GTAO) on. Requires restarting Bloodborne."),
+                        L.T("Regular GTAO is unchanged. High traces three visibility-bitmask GTAO directions at the full internal render resolution and applies a depth/normal-aware denoiser for sharper, more stable contact shadows. Higher GPU cost; needs Better ambient occlusion (GTAO) on. Requires restarting Bloodborne."),
                         Choices.AoQualities, "graphics_ao_quality");
             }
 
@@ -175,8 +98,6 @@ namespace BloodborneLauncher.Views
                 () => ParseDouble(Ini.Get("graphics_point_fog_glow_size", Fmt(0.08)), 0.08), v => Ini.Set("graphics_point_fog_glow_size", Fmt(v)));
             _glowSizeCard = (SettingRow)Body.Children[^1];
             UpdateGlowSize();
-
-            Ws.PortChanged += UpdateUpscaler;
         }
 
         private readonly ToggleSwitch? _ui4k;
@@ -210,7 +131,7 @@ namespace BloodborneLauncher.Views
             }
             if (Ws.Game.Running)
             {
-                Prompt.Tell(L.T("4K menus"), L.T("Close the game first: the upscaler needs the GPU."));
+                Prompt.Tell(L.T("4K menus"), L.T("Close the game first: the scaling tool needs the GPU."));
                 return;
             }
             _ui4kBuild = new CancellationTokenSource();
@@ -263,13 +184,6 @@ namespace BloodborneLauncher.Views
             double step = 0.05, double fallback = 1.0, bool snapToOne = false) =>
             SliderRow(icon, title, null, min, max, step, () => ParseDouble(Ini.Get(key, Fmt(fallback)), fallback), v => Ini.Set(key, Fmt(snapToOne ? Looks.SnapToOne(v) : v)), into: into);
 
-        private static bool DlssFrameGenGpu() =>
-            Hardware.Detect() is { Rtx: true } hardware &&
-            System.Text.RegularExpressions.Regex.IsMatch(hardware.Gpu, @"RTX\s*(PRO\s*)?[45]0\d\d", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-
-        private static bool StreamlineFound() =>
-            File.Exists(Path.Combine(Paths.BinariesDir, "sl.interposer.dll")) && File.Exists(Path.Combine(Paths.BinariesDir, "sl.dlss_g.dll"));
-
         private static SymbolRegular EffectIcon(string key) => key switch
         {
             "skip_intro" => SymbolRegular.FastForward24,
@@ -278,128 +192,6 @@ namespace BloodborneLauncher.Views
             _ => SymbolRegular.Color24,
         };
 
-        public override void OnShown() => UpdateUpscaler();
-
         private void UpdateGlowSize() => _glowSizeCard.IsEnabled = Ini.Get("graphics_point_fog_falloff", "0") == "1";
-
-        private static bool DlssFound() => Paths.DlssRuntime != null;
-
-        private void UpdateUpscaler()
-        {
-            var value = Ini.Get("upscaler");
-            if (_upscalerHint is { } upscalerHint)
-            {
-                string? hint = value switch
-                {
-                    "fsr" when !FsrSdkFound() =>
-                        L.T("fsr_sdk is missing from the engine folder: the game falls back to FSR 3.1"),
-                    "fsr" when Amd() =>
-                        L.T("AMD FSR SDK 2.4: FSR 4.1.2 on Radeon RX 6000 and newer and on supported Ryzen APUs, FSR 3.1.6 on older Radeons. The SDK picks the model"),
-                    "fsr" =>
-                        L.T("AMD FSR SDK 2.4: FSR 3.1.6 on this GPU (AMD's FSR 4 runs on Radeon only). FSR 4.1.1 (fsr4vk, experimental) is the other choice here"),
-                    "fsr411" when OperatingSystem.IsWindows() =>
-                        L.T("Through fsr4vk (included, experimental): FSR 4.1.1 on NVIDIA and Intel GPUs with the needed Vulkan features. Choose FSR if it looks wrong"),
-                    "fsr411" when Fsr4VkFound() =>
-                        L.T("Through fsr4vk (included, experimental): runs on any GPU with the needed Vulkan features. Prefer FSR 4 if it looks wrong"),
-                    "fsr411" => Fsr411Problem() is { } problem
-                        ? L.F($"{problem}: the game falls back to FSR 4")
-                        : L.T("Assets for the chosen resolution and preset found"),
-                    "dlss" => DlssFound()
-                        ? L.T("Needs an NVIDIA GeForce RTX GPU; others fall back to FSR 3.1") +
-                          (Ini.Get("preset", "0") == "0" ? L.T(". With Native AA this is DLAA: DLSS as anti-aliasing at full resolution") : "")
-                        : L.T("DLSS files are missing: the game falls back to FSR 3.1"),
-                    "xess" => XessFound()
-                        ? L.T("Intel XeSS Super Resolution: the XMX model on Intel Arc, the DP4a model on other GPUs. GPUs it does not support fall back to FSR 3.1")
-                        : L.T("xess (libxess.dll) is missing from the engine folder: the game falls back to FSR 3.1"),
-                    "fsr4" => Directory.Exists(Path.Combine(Paths.EngineDir, "fsr4_shaders"))
-                        ? L.T("Assets found. GPUs without the needed shader features fall back to FSR 3.1")
-                        : L.T("fsr4_shaders is missing from the port folder: the game falls back to FSR 3.1"),
-                    "taa" => L.T("Anti-aliasing at the output resolution, without an FSR model. Softer than DLAA or FSR Native AA: add sharpening below"),
-                    _ => null,
-                };
-                SetHint(upscalerHint, hint);
-                if (_presetCard != null) _presetCard.IsEnabled = value is not ("taa" or "off");
-                if (_renderScaleCard != null) _renderScaleCard.IsVisible = Ini.Get("preset", "0") == "5";
-                if (_renderScaleCard != null) _renderScaleCard.IsEnabled = value is not ("taa" or "off");
-                if (_sharpenCard != null) _sharpenCard.IsEnabled = value != "off";
-                if (_sharpnessCard != null) _sharpnessCard.IsEnabled = value != "off";
-                if (_mipBiasCard != null) _mipBiasCard.IsEnabled = value != "off";
-                var frameGen = Ini.Get("frame_gen", "off");
-                if (_frameGenFramesCard != null) _frameGenFramesCard.IsEnabled = frameGen == "dlss";
-                if (_frameGenDynamicCard != null) _frameGenDynamicCard.IsEnabled = frameGen == "dlss";
-                if (_reflexCard != null) _reflexCard.IsEnabled = frameGen == "dlss";
-                if (_frameGenCapCard != null) _frameGenCapCard.IsEnabled = frameGen != "off" && frameGen != "fsr3";
-                if (_frameGenHint != null) SetHint(_frameGenHint, frameGen switch
-                {
-                    "dlss" when !StreamlineFound() => L.T("NVIDIA Streamline (sl.interposer.dll, sl.dlss_g.dll) is missing from the engine folder: the game uses no frame generation"),
-                    "dlss" when !DlssFrameGenGpu() => L.T("Needs an NVIDIA RTX 40 or 50 GPU with Hardware-accelerated GPU scheduling on; other GPUs: choose FSR 3.1"),
-                    "dlss" => L.T("RTX 40: 2x; RTX 50: up to 6x. Loaded when the game starts; in game you can switch it off and on (Insert or L3 + R3)"),
-                    "fsr3" => L.T("Any GPU. Not in menus, movies or with HDR output"),
-                    "fsr" when !FsrFrameGenFound() => L.T("amd_fidelityfx_framegeneration_vk.dll is missing from the engine's fsr_sdk folder: the game uses the built-in FSR 3.1 frame generation"),
-                    "fsr" when Amd() => L.T("Radeon RX 9000 on Windows 11: FSR 4 (ML) frame generation; older Radeons: FSR 3.1. Applies when the game starts (while it runs, after a restart); not in menus, movies, loading screens or with HDR output"),
-                    "fsr" => L.T("FSR 3.1 frame generation from the AMD FSR SDK on this GPU (FSR 4 frame generation needs a Radeon RX 9000). Applies when the game starts (while it runs, after a restart); not in menus, movies, loading screens or with HDR output"),
-                    _ => null,
-                });
-                if (frameGen != "off" && value == "off")
-                    if (_frameGenHint != null) SetHint(_frameGenHint, L.T("Frame generation needs an upscaler (or TAA): choose one above"));
-                var ngx = Paths.DlssRuntime;
-                if (_dlssHint != null) SetHint(_dlssHint, ngx != null
-                    ? L.F($"NVIDIA DLSS {Paths.DlssVersion(ngx)} is included ({Path.Combine("out", Path.GetFileName(ngx))}). Choose it as the upscaler above")
-                    : L.F($"{Path.Combine("out", OperatingSystem.IsWindows() ? "nvngx_dlss.dll" : "libnvidia-ngx-dlss.so")} is missing from the engine folder"));
-            }
-
-            var (w, h) = Choices.OutputSize(Ini.Get("output_res", "1920x1080"));
-            if (_motionBlurHint != null)
-                SetHint(_motionBlurHint, value != "off" && (w, h) != (1920, 1080) && Ini.Flag("effect_motion_blur")
-                    ? L.T("With an upscaler at an output other than 1920x1080 the blur can smear. More > Engine > No motion blur smear with upscalers leaves it out there")
-                    : null);
-        }
-
-        private static bool Fsr4VkFound() =>
-            File.Exists(Path.Combine(Paths.EngineDir, "fsr4vk", "amd_fidelityfx_upscaler_vk.dll"));
-
-        private static bool XessFound() =>
-            File.Exists(Path.Combine(Paths.EngineDir, "xess", "libxess.dll"));
-
-        private static bool FsrSdkFound() =>
-            File.Exists(Path.Combine(Paths.EngineDir, "fsr_sdk", "amd_fidelityfx_loader_vk.dll")) &&
-            File.Exists(Path.Combine(Paths.EngineDir, "fsr_sdk", "amd_fidelityfx_upscaler_vk.dll"));
-
-        private static bool FsrFrameGenFound() =>
-            File.Exists(Path.Combine(Paths.EngineDir, "fsr_sdk", "amd_fidelityfx_loader_vk.dll")) &&
-            File.Exists(Path.Combine(Paths.EngineDir, "fsr_sdk", "amd_fidelityfx_framegeneration_vk.dll"));
-
-        private static bool Amd() => Hardware.Detect().Vendor == "AMD";
-
-        private static string Fsr411Dir()
-        {
-            var env = Environment.GetEnvironmentVariable("BB_FSR411_DIR");
-            if (!string.IsNullOrEmpty(env)) return env;
-            var local = Path.Combine(Paths.EngineDir, "fsr4_411");
-            return Directory.Exists(local) ? local : Path.Combine(Paths.DataDir, "fsr4_411");
-        }
-
-        private static string? Fsr411Problem()
-        {
-            var (w, h) = Choices.OutputSize(Ini.Get("output_res", "1920x1080"));
-            var model = (w > 1920 || h > 1080 ? "t2160" : "t1080") + (Ini.Get("preset", "4") == "4" ? "_m1" : "_m0");
-            var passes = new List<string> { "spd", "prepass", "pass0_post" };
-            for (var i = 1; i <= 12; i++)
-            {
-                passes.Add($"pass{i}");
-                passes.Add($"pass{i}_post");
-            }
-            passes.Add("postpass");
-            passes.Add("rcas");
-            var dir = Path.Combine(Fsr411Dir(), model);
-            foreach (var name in passes)
-            {
-                var file = new FileInfo(Path.Combine(dir, name + ".spv"));
-                if (!file.Exists || file.Length < 20 || file.Length % 4 != 0)
-                    return L.F($"Missing or damaged fsr4_411\\{model}\\{name}.spv");
-            }
-            var init = new FileInfo(Path.Combine(dir, "initializer.bin"));
-            return init.Exists && init.Length == 131072 ? null : L.F($"Missing or damaged fsr4_411\\{model}\\initializer.bin");
-        }
     }
 }

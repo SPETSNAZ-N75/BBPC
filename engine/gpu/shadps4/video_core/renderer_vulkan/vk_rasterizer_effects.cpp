@@ -68,8 +68,7 @@ bool AnyWanted() {
     const auto& s = BbSettings::Get();
     for (const int effect : {BbSettings::EffectGi, BbSettings::EffectContactShadows,
                              BbSettings::EffectPcss, BbSettings::EffectVolumetricLight,
-                             BbSettings::EffectPointFog, BbSettings::EffectPointShadows,
-                             BbSettings::EffectRayTracing}) {
+                             BbSettings::EffectPointFog, BbSettings::EffectPointShadows}) {
         if (s.effects[effect].load(std::memory_order_relaxed)) {
             return true;
         }

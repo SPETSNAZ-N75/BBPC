@@ -649,53 +649,6 @@ int Main(std::vector<std::wstring> arguments) {
     if (Env("BB_AUTO_RENDER_RES", "") == "1")
         for (const char* key : {"BB_RENDER_RES", "BB_OUTPUT_RES", "BB_AUTO_RENDER_RES"}) UnsetEnv(key);
     const std::string fps = ConfigureFrameRate();
-    std::optional<std::pair<Size, Size>> scaled;
-    if (Env("BB_RENDER_RES", "").empty() && !other_edition) {
-        try {
-            scaled = ScaledSizes(ReadSettings(config));
-        } catch (const Error&) {
-        }
-    }
-    std::string live = "0";
-    if (scaled) {
-        live = Env("BB_LIVE_RES", "");
-        if (live.empty()) live = SettingValue(config, "live_resolution").value_or("0");
-        if (live.empty()) live = "0";
-        if (live == "auto") {
-            std::string answer;
-            try {
-                RunProgram(out / "bb-gpu-capabilities.exe", {L"--live-resolution"}, &answer);
-            } catch (const Error&) {
-            }
-            live = Trim(answer).empty() ? "0" : Trim(answer);
-        }
-        live = live == "1" ? "1" : "0";
-    }
-    const auto size_text = [](Size s) { return std::to_string(s.w) + "x" + std::to_string(s.h); };
-    if (live == "1") {
-        Log("Output %s: live resolution changes (live_resolution=1: live changes; 0 would patch the scene size at startup)", size_text(scaled->second).c_str());
-    } else if (scaled) {
-        std::string early = Env("BB_UPSCALE_EARLY", "");
-        if (early.empty()) early = SettingValue(config, "upscale_before_post").value_or("0");
-        if (early == "1" && scaled->second.w % 4 == 0 && scaled->second.h % 4 == 0) {
-            scaled->first = scaled->second;
-            SetEnv("BB_UPSCALE_EARLY", "1");
-        } else {
-            UnsetEnv("BB_UPSCALE_EARLY");
-        }
-        SetEnv("BB_RENDER_RES", size_text(scaled->first));
-        SetEnv("BB_OUTPUT_RES", size_text(scaled->second));
-        SetEnv("BB_AUTO_RENDER_RES", "1");
-        if (std::int64_t(scaled->first.w) * scaled->first.h > 1920ll * 1080 && !Env("BB_DMEM_MB")) {
-            if (const unsigned long error = PoolRefused(9152))
-                Log("Memory: Windows refused the 9152 MiB pool a scene above 1080p uses (error %lu); 5056 MiB, "
-                    "some models may not show at this resolution", error);
-            else
-                SetEnv("BB_DMEM_MB", "9152");
-        }
-        Log("Output %s: scene %s, direct memory %s MiB (live_resolution=0: startup patch; 1 would allow live changes)", size_text(scaled->second).c_str(),
-            size_text(scaled->first).c_str(), Env("BB_DMEM_MB", "5056").c_str());
-    }
     PatchResult patches;
     try {
         patches = CompilePatches(PatchRequest{

@@ -13,8 +13,7 @@ namespace BloodborneLauncher.Views
         private readonly InfoBar _problem;
         private readonly SettingRow _engineCard;
         private readonly TextBlock _savesHint;
-        private readonly TextBlock _gameHint, _dlcHint, _statGame, _statResolution, _statFps, _statVia;
-        private readonly TextBlock? _statUpscaler;
+        private readonly TextBlock _gameHint, _dlcHint, _statGame, _statResolution, _statScale, _statFps, _statVia;
         private readonly SymbolIcon _gameIcon;
         private readonly AppButton _play, _resetDlc;
         private readonly TextBlock _playStatus;
@@ -36,12 +35,8 @@ namespace BloodborneLauncher.Views
             var stack = new StackPanel();
             var stats = new UniformGrid { Rows = 1 };
             stats.Children.Add(Stat(L.T("Game"), out _statGame));
-            if (OperatingSystem.IsWindows())
-            {
-                stats.Children.Add(Stat(L.T("Upscaler"), out var upscalerStat));
-                _statUpscaler = upscalerStat;
-            }
             stats.Children.Add(Stat(L.T("Output"), out _statResolution));
+            stats.Children.Add(Stat(L.T("Render scale"), out _statScale));
             stats.Children.Add(Stat(L.T("Frame rate"), out _statFps));
             stats.Children.Add(Stat(L.T("Trophies"), out _statVia));
             stack.Children.Add(stats);
@@ -246,7 +241,7 @@ namespace BloodborneLauncher.Views
 
         private void RefreshSummary()
         {
-            if (_statUpscaler != null) _statUpscaler.Text = Label(Choices.Upscalers, Ini.Get("upscaler"));
+            _statScale.Text = $"{Choices.ResolutionScalePercent(Choices.ResolutionScale(Ini.Get("resolution_scale", "1.00")))}%";
             var (outW, outH) = Choices.OutputSize(Ini.Get("output_res", "1920x1080"));
             _statResolution.Text = $"{outW} × {outH}";
             _statFps.Text = Label(Choices.FpsModes, GameEnvironment.Fps(S));

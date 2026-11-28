@@ -11,8 +11,14 @@ namespace BloodborneLauncher.Views
     {
         private readonly ComboBox _monitor = new() { Width = 360, VerticalAlignment = VerticalAlignment.Center };
         private bool _refreshingMonitors;
+        private Slider? _resolutionScale;
+        private bool _refreshingScale;
 
-        public override void OnShown() => RefreshMonitors();
+        public override void OnShown()
+        {
+            RefreshMonitors();
+            RefreshResolutionScale();
+        }
 
         private void RefreshMonitors()
         {
@@ -73,7 +79,7 @@ namespace BloodborneLauncher.Views
                 Ws.SaveSoon();
             }
 
-            ComboRow(SymbolRegular.ResizeLarge24, L.T("Output resolution"), L.T("The upscaler renders below this and fills it in"),
+            ComboRow(SymbolRegular.ResizeLarge24, L.T("Output resolution"), L.T("The game renders below this according to the Resolution scale and fills it in"),
                 Choices.OutputResolutions,
                 () => { var v = Ini.Get("output_res", "1920x1080"); return Named(v) ? v : Choices.Custom; },
                 v =>
@@ -95,11 +101,41 @@ namespace BloodborneLauncher.Views
             customRow.IsVisible = !Named(Ini.Get("output_res", "1920x1080"));
         }
 
+        /// <summary>The fraction of the output resolution the game renders at, then scales up to it.
+        /// Its own key (resolution_scale), so an old render_scale divisor never means a multiplier.</summary>
+        private void ResolutionScaleRows()
+        {
+            _resolutionScale = SliderRow(SymbolRegular.ResizeLarge24,
+                L.T("Resolution scale"),
+                L.T("The game renders at this percentage and scales the picture to the chosen output resolution. Output resolution is unchanged"),
+                25, 100, 1,
+                () => Choices.ResolutionScalePercent(
+                    Choices.ResolutionScale(Ini.Get("resolution_scale", "1.00"))),
+                v =>
+                {
+                    if (_refreshingScale) return;
+                    Ini.Set("resolution_scale", Choices.ResolutionScaleText(v / 100.0));
+                },
+                format: "0'%'", valueWidth: 52);
+        }
+
+        private void RefreshResolutionScale()
+        {
+            if (_resolutionScale == null) return;
+            _refreshingScale = true;
+            try
+            {
+                _resolutionScale.Value = Choices.ResolutionScalePercent(
+                    Choices.ResolutionScale(Ini.Get("resolution_scale", "1.00")));
+            }
+            finally { _refreshingScale = false; }
+        }
+
         private void IniSlider(SymbolRegular icon, string title, double min, double max, string key, Panel? into = null,
             double step = 0.05, double fallback = 1.0) =>
             SliderRow(icon, title, null, min, max, step, () => ParseDouble(Ini.Get(key, Fmt(fallback)), fallback), v => Ini.Set(key, Fmt(v)), into: into);
 
-        public DisplayPage() : base(L.T("Display"), L.T("Resolution, window mode, frame rate and menu language. Applied when the game starts."))
+        public DisplayPage() : base(L.T("Display"), L.T("Resolution, render scale, window mode, frame rate and menu language. Applied when the game starts."))
         {
             ComboSearch.Attach(_monitor);
             Group(L.T("Screen"));
@@ -116,6 +152,7 @@ namespace BloodborneLauncher.Views
                 Ws.SaveSoon();
             };
             OutputResolutionRows();
+            ResolutionScaleRows();
             SettingToggle(SymbolRegular.TextFont24, L.T("Sharp UI"),
                 L.T("Menus, HUD and text drawn at the output resolution instead of 1080p stretched up: much sharper at 1440p and 4K. New: on by default in betas while it is tested. Applied on the next launch"),
                 "exp_sharp_ui");
@@ -160,7 +197,6 @@ namespace BloodborneLauncher.Views
                      {
                          (SymbolRegular.TopSpeed24, "show_fps_rate", L.T("Frame rate")),
                          (SymbolRegular.Timer24, "show_fps_frame_time", L.T("Frame time")),
-                         (SymbolRegular.ResizeLarge24, "show_fps_upscaler", L.T("Upscaler")),
                          (SymbolRegular.DeveloperBoard24, "show_fps_cpu", L.T("CPU usage")),
                          (SymbolRegular.Gauge24, "show_fps_gpu", L.T("GPU usage")),
                      })

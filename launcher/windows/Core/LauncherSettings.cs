@@ -73,7 +73,6 @@ namespace BloodborneLauncher.Core
             ["app_icon_image"] = "", // custom: the picture chosen (AppIcon.CustomFile holds it as an icon)
             ["ui_window_buttons"] = "mac", // mac | windows
             ["ui_window_buttons_side"] = "usual", // usual (mac left, windows right) | left | right
-            ["fsr4_balanced"] = false,
             ["exp_vram_cleanup"] = true,
             // 0.9.37 beta 4: the dev setup, measured faster (PerfDefaults below switches older files once).
             ["exp_frame_pacing"] = true,
@@ -104,7 +103,6 @@ namespace BloodborneLauncher.Core
             ["section_stats"] = false,
             ["shader_capture"] = false,
             ["overlay_keys"] = "both",
-            ["dlss_preset"] = "k",
             ["legacy_shaders"] = false, // beta 9.8 made legacy the default; beta 4 the native one again (PerfDefaults)
             ["trophy_notifications"] = true,
             ["trophy_sound"] = true,

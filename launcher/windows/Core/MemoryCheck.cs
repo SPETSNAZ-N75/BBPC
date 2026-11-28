@@ -36,23 +36,14 @@ namespace BloodborneLauncher.Core
         /// and the shader caches.</summary>
         public static long NeededMiB(IniFile ini) => PoolMiB(ini) + 3072;
 
-        private static readonly double[] PresetScales = { 1.0, 1.5, 1.7, 2.0, 3.0 };
-
-        /// <summary>The scene the game renders above 1920 × 1080 (scripts/patches.py scaled_sizes):
-        /// the output divided by the upscaler preset's scale; none at 1080p or with TAA.</summary>
+        /// <summary>The scene the game renders above 1920 × 1080: the output resolution times
+        /// resolution_scale (a 1080p output at 100 percent is not one).</summary>
         private static bool LargeScene(IniFile ini)
         {
             var (w, h) = Choices.OutputSize(ini.Get("output_res", "1920x1080"));
-            var upscaler = ini.Get("upscaler", "fsr3");
-            if ((w, h) == (1920, 1080) || upscaler == "taa") return false;
-            var scale = 1.0;
-            if (upscaler != "off")
-            {
-                int.TryParse(ini.Get("preset", "0"), out var preset);
-                scale = PresetScales[Math.Clamp(preset, 0, PresetScales.Length - 1)];
-            }
-            long rw = (long)Math.Round(w / scale / 4) * 4, rh = (long)Math.Round(h / scale / 4) * 4;
-            return rw * rh > 1920 * 1080;
+            var scale = Choices.ResolutionScale(ini.Get("resolution_scale", "1.00"));
+            long rw = (long)Math.Round(w * scale), rh = (long)Math.Round(h * scale);
+            return rw * rh > 1920L * 1080L;
         }
 
         /// <summary>What to tell the player when the game may not fit, else null.</summary>
@@ -73,7 +64,7 @@ namespace BloodborneLauncher.Core
                 return L.F($"The game takes about {pool / 1024.0:0.#} GB of memory (RAM plus page file) at start, and Windows can give ") +
                        L.F($"about {available / 1024.0:0.#} GB right now: the game would not start (Windows error 1450).\n\n") +
                        L.T("Close other programs (browsers, recorders), or turn Live resolution On (Display) or choose a lower ") +
-                       L.T("upscaler preset or output resolution: a scene up to 1080p needs about 4 GB less.");
+                       L.T("render resolution scale or output resolution: a scene up to 1080p needs about 4 GB less.");
             }
             long ram = (long)(status.TotalPhys >> 20), limit = (long)(status.TotalPageFile >> 20);
             long inUse = limit - (long)(status.AvailPageFile >> 20);
@@ -105,7 +96,7 @@ namespace BloodborneLauncher.Core
                 if (free == 0 || free >= need) return null;
                 return L.F($"The game needs about {need / 1024.0:0.#} GB of memory (RAM plus swap). With the programs open now, ") +
                        L.F($"about {free / 1024.0:0.#} GB is free, so the system can run out during play and the game then crashes.\n\n") +
-                       L.T("Close other programs (browsers, recorders), or add swap space. A lower upscaler preset or output resolution also needs less.");
+                       L.T("Close other programs (browsers, recorders), or add swap space. A lower render resolution scale or output resolution also needs less.");
             }
             catch
             {

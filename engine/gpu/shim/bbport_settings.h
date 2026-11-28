@@ -70,7 +70,6 @@ inline constexpr Effect Effects[] = {
     {"effect_volumetric_light", "Volumetric sunlight", "Объёмный солнечный свет", false},
     {"effect_point_fog", "Fog around lamps", "Туман вокруг ламп", false},
     {"effect_point_shadows", "Point light shadows (experimental)", "Тени от точечных источников (эксперимент)", false},
-    {"effect_ray_tracing", "Ray traced lighting (experimental)", "Трассированное освещение (эксперимент)", false},
 };
 inline constexpr int EffectCount = int(sizeof(Effects) / sizeof(Effects[0]));
 inline constexpr int EffectFirstLighting = 10;
@@ -84,10 +83,9 @@ inline constexpr int EffectGi = 15;
 inline constexpr int EffectVolumetricLight = 16;
 inline constexpr int EffectPointFog = 17;
 inline constexpr int EffectPointShadows = 18;
-inline constexpr int EffectRayTracing = 19;
 inline constexpr bool EffectIsLive(int effect) { return effect >= EffectContactShadows; }
 inline constexpr bool EffectChangeNeedsRestart(int effect, bool now, bool at_start) {
-    return now != at_start && (!EffectIsLive(effect) || (effect == EffectRayTracing && now));
+    return now != at_start && !EffectIsLive(effect);
 }
 inline constexpr int PointFogFalloffClassic = 0;
 inline constexpr int PointFogFalloffInverseSquare = 1;
@@ -138,7 +136,7 @@ static_assert(sizeof(PadIconsNames) / sizeof(PadIconsNames[0]) == PadIconsCount)
 
 struct Values {
     std::atomic<MenuLanguage> menu_language{MenuLanguage::English};
-    std::atomic<int> upscaler{UpscalerFsr3};
+    std::atomic<int> upscaler{UpscalerOff};
     std::atomic<int> preset{NativeAA};
     std::atomic<int> frame_gen{FrameGenOff};
     std::atomic<bool> frame_gen_cap{false};
@@ -151,8 +149,8 @@ struct Values {
     std::atomic<bool> frame_gen_dynamic{false};
     std::atomic<int> frame_gen_target_fps{0};
     std::atomic<bool> dlss_fg_dynamic_supported{false};
-    std::atomic<int> reflex{ReflexOn};
-    std::atomic<bool> anti_lag{true}, anti_lag_supported{false};
+    std::atomic<int> reflex{ReflexOff};
+    std::atomic<bool> anti_lag{false}, anti_lag_supported{false};
     std::atomic<bool> streamline_loaded{false}, dlss_fg_supported{false};
     std::atomic<int> dlss_fg_max_frames{0};
     std::atomic<const char*> dlss_fg_problem{nullptr};
@@ -163,7 +161,7 @@ struct Values {
     std::atomic<float> sharpness{0.3f};
     std::atomic<bool> jitter{true};
     std::atomic<bool> reactive{false};
-    std::atomic<bool> object_motion{true};
+    std::atomic<bool> object_motion{false};
     std::atomic<float> reactive_scale{1.0f};
     std::atomic<float> reactive_threshold{0.2f};
     std::atomic<float> reactive_max{0.9f};
@@ -177,7 +175,7 @@ struct Values {
     std::atomic<bool> coop_status{true}, coop_notices{true}, coop_warp_requests{true}, coop_hud_ping{true}, coop_open_room{false};
     std::atomic<bool> show_fps_rate{true};
     std::atomic<bool> show_fps_frame_time{true};
-    std::atomic<bool> show_fps_upscaler{true};
+    std::atomic<bool> show_fps_upscaler{false};
     std::atomic<bool> show_fps_cpu{false};
     std::atomic<bool> show_fps_gpu{false};
     std::atomic<bool> show_compile_note{true};
@@ -241,7 +239,7 @@ struct Values {
     std::atomic<bool> dlss_auto_exposure{false};
     std::atomic<bool> dlss_jitter_fade{false};
     std::atomic<bool> upscale_before_post{false};
-    std::atomic<float> render_scale{1.3f};
+    std::atomic<float> render_scale{1.0f};
     std::atomic<float> mip_bias{0.0f};
     std::atomic<bool> optiscaler_compat{true}, optiscaler_ngx_lock{true}, optiscaler_clean_thread{true};
     std::atomic<int> optiscaler_sync_submit{OptiSubmitAuto};
@@ -251,10 +249,10 @@ struct Values {
     } startup_optiscaler;
 
     int startup_preset = NativeAA;
-    float startup_render_scale = 1.3f;
+    float startup_render_scale = 1.0f;
     int startup_frame_gen = FrameGenOff;
-    int startup_upscaler = UpscalerFsr3;
-    bool startup_object_motion = true;
+    int startup_upscaler = UpscalerOff;
+    bool startup_object_motion = false;
     int startup_motion_blur_quality = 0;
     int startup_ao_quality = 0;
     int startup_shadow_resolution = 0;

@@ -3,7 +3,7 @@ using System.IO;
 namespace BloodborneLauncher.Core
 {
     /// <summary>
-    /// lantern.ini: the port's own settings (upscaler, preset, controls, ...), also edited by the
+    /// lantern.ini: the port's own settings (resolution scale, controls, ...), also edited by the
     /// in-game menu. The edited keys are rewritten in place, missing ones
     /// appended, comments and unknown keys kept, and a key set to null is removed (a control
     /// binding back to its default).
@@ -12,21 +12,15 @@ namespace BloodborneLauncher.Core
     {
         public static readonly (string Key, string Value)[] Defaults =
         {
-            ("upscaler", OperatingSystem.IsWindows() ? "fsr" : "fsr4"),
-            ("preset", "4"),
+            ("resolution_scale", "1.00"),
             ("sharpen", "1"),
             ("sharpness", "0.50"),
-            ("object_motion", "1"),
-            ("anti_lag", "1"),
             ("show_fps", "1"),
             ("compile_note", "1"),
             ("output_res", "1920x1080"),
             ("model_lod", "0"),
             ("camera_tuning", "original"),
             ("live_resolution", "0"),
-            ("frame_gen", "off"),
-            ("frame_gen_even_pacing", "0"),
-            ("dlss_preset", "k"),
             ("fps_position", "0"),
             ("fps_scale", "1.00"),
             ("fps_text_color", "#FFFFFF"),

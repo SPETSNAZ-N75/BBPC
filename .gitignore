@@ -1,10 +1,13 @@
-﻿# Build output
+# Build output
 bin/
 obj/
 out/
 LauncherApp/
 dist/
+/build/
+.pubcheck/
 *.user
 .vs/
 .idea/
+.avalonia-build-tasks/
 launcher/windows/install.txt

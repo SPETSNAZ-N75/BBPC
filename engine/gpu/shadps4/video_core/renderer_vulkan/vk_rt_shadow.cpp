@@ -182,9 +182,7 @@ bool AppendTriangles(std::span<const Index> source, bool strip, bool restart, u3
 RtShadow::RtShadow(const Instance& instance_, Scheduler& scheduler_, CameraMotion& camera_motion_,
                    const ObjectMotion& object_motion)
     : instance{instance_}, scheduler{scheduler_}, camera_motion{camera_motion_} {
-    if (!BbSettings::Get().startup_effects[BbSettings::EffectRayTracing]) {
-        return;
-    }
+    return; // Ray traced lighting was removed.
     if (!instance.IsRayQuerySupported()) {
         std::printf("Ray tracing: off - this GPU or driver has no ray query\n");
         return;
@@ -959,8 +957,7 @@ bool RtShadow::Setup(const ObjectMotion& object_motion) {
 }
 
 bool RtShadow::Wanted() const {
-    return capturing && !failed &&
-           BbSettings::Get().effects[BbSettings::EffectRayTracing].load(std::memory_order_relaxed);
+    return false; // Ray traced lighting was removed.
 }
 
 bool RtShadow::Complete() const {

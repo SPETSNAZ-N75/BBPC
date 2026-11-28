@@ -80,10 +80,6 @@ namespace BloodborneLauncher.Views
             Toggle(SymbolRegular.Camera24, L.T("Camera easing for high FPS"),
                 L.T("With the FPS++ follow camera only: its eases converted for 60 FPS and above. Off by default"),
                 "exp_camera_easing", exp);
-            if (OperatingSystem.IsWindows())
-                Toggle(SymbolRegular.Run24, L.T("Sharper motion (FSR 4)"),
-                    L.T("Uses FSR 4's balanced model at Performance and Ultra Performance: fewer trails behind moving characters, a little more GPU time"),
-                    "fsr4_balanced", exp);
 
             foreach (var group in EngineSwitches.Groups.Where(g => EngineSwitches.InGroup(g).Any()))
             {
@@ -131,7 +127,6 @@ namespace BloodborneLauncher.Views
             EngineSwitches.Graphics => SymbolRegular.Sparkle24,
             EngineSwitches.Performance => SymbolRegular.TopSpeed24,
             EngineSwitches.Memory => SymbolRegular.Storage24,
-            EngineSwitches.Upscalers => SymbolRegular.ZoomIn24,
             EngineSwitches.Input => SymbolRegular.XboxController24,
             EngineSwitches.Sound => SymbolRegular.Speaker224,
             EngineSwitches.Fixes => SymbolRegular.ShieldCheckmark24,

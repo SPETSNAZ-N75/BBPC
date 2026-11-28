@@ -18,7 +18,6 @@ namespace {
 
 constexpr std::uint64_t kBase = 0x400000;
 const Size kOutput{1920, 1080};
-const double kPresetScales[] = {1.0, 1.5, 1.7, 2.0, 3.0};
 const char* const kResolutionTemplate = "Resolution Patch 1280x720 (16:9)";
 const char* const kScaledBase = "90 FPS++";
 const char* const kSprint = "Sprint Fix (High FPS)";
@@ -422,37 +421,13 @@ int Round(double v) {
     return int(std::nearbyint(v));
 }
 
-double PresetScale(const std::map<std::string, std::string>& settings) {
-    int preset = 0;
-    try {
-        const std::string text = Setting(settings, "preset").value_or("0");
-        preset = text.empty() ? 0 : std::stoi(text);
-    } catch (const std::exception&) {
-        throw Error("invalid preset");
-    }
-    if (preset == int(std::size(kPresetScales))) {
-        double scale = 1.3;
-        try {
-            const std::string value = Setting(settings, "render_scale").value_or("1.3");
-            scale = value.empty() ? 1.3 : std::stod(value);
-        } catch (const std::exception&) {
-            scale = 1.3;
-        }
-        return std::clamp(std::isfinite(scale) ? scale : 1.3, 1.0, 3.0);
-    }
-    return kPresetScales[std::clamp(preset, 0, int(std::size(kPresetScales)) - 1)];
-}
-
 std::optional<Size> RenderSize(const std::map<std::string, std::string>& settings, const std::string& override_size) {
     if (!override_size.empty()) {
         const auto size = ParseSize(override_size);
         if (!size) throw Error("invalid render resolution " + override_size);
         return size;
     }
-    if (Setting(settings, "upscaler").value_or("fsr3") == "off") return std::nullopt;
-    const double scale = PresetScale(settings);
-    if (scale == 1.0) return std::nullopt;
-    return Size{std::max(4, Round(kOutput.w / scale / 4) * 4), std::max(4, Round(kOutput.h / scale / 4) * 4)};
+    return std::nullopt;
 }
 
 Size OutputSize(const std::map<std::string, std::string>& settings) {
@@ -758,14 +733,8 @@ std::optional<Size> ParseSize(std::string_view text) {
 }
 
 std::optional<std::pair<Size, Size>> ScaledSizes(const std::map<std::string, std::string>& settings) {
-    const Size out = OutputSize(settings);
-    if (out == kOutput || Setting(settings, "upscaler") == "taa") return std::nullopt;
-    double scale = 1.0;
-    if (Setting(settings, "upscaler").value_or("fsr3") != "off") scale = PresetScale(settings);
-    scale = std::max(1.0, std::min({scale, out.w / 640.0, out.h / 360.0}));
-    Size render{std::max(4, Round(out.w / scale / 4) * 4), std::max(4, Round(out.h / scale / 4) * 4)};
-    if (render == kOutput) render = {1916, 1076};
-    return std::pair{render, out};
+    (void)settings;
+    return std::nullopt;
 }
 
 PatchResult CompilePatches(const PatchRequest& request) {

@@ -491,7 +491,7 @@ void Swapchain::FindPresentFormat() {
     if ((features & composite_features) != composite_features) {
         std::printf("HDR output: %s cannot hold the SDR picture for the encode; staying SDR\n",
                     vk::to_string(surface_format.format).c_str());
-        hdr_format = {};
+        hdr_format = vk::SurfaceFormatKHR{};
         return;
     }
     const float display_peak = settings.hdr_display_peak.load();

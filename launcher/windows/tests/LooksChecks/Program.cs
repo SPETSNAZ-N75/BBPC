@@ -30,7 +30,7 @@ foreach (var knob in Looks.Knobs)
 foreach (var look in Looks.Presets)
 {
     Require(look.BuiltIn && look.Description.Length > 0, look.Name + ": a preset says what it costs");
-    Require(look.Values.Keys.All(k => knobs.Contains(k) || k == Looks.UpscalerKey), look.Name + ": a preset sets a key outside the list");
+    Require(look.Values.Keys.All(k => knobs.Contains(k)), look.Name + ": a preset sets a key outside the list");
 }
 
 var values = new Dictionary<string, string> { ["effect_gi"] = "1", ["graphics_gi_strength"] = "7.5" };
@@ -47,7 +47,7 @@ foreach (var parsed in new[] { fromJson, fromCode })
 const string Good = "{\"lantern_look\":1,\"name\":\"x\",\"author\":\"y\",\"values\":{\"effect_gi\":\"1\"}}";
 Require(!Refused(Good), "A good look was refused");
 Require(Refused(Good.Replace("effect_gi", "BB_USER_DIR")), "An env variable got through");
-Require(Refused(Good.Replace("effect_gi", "upscaler")), "A setting outside the list got through");
+Require(Refused(Good.Replace("effect_gi", "resolution_scale")), "A setting outside the list got through");
 Require(Refused(Good.Replace("effect_gi", "exp_guest_in_place")), "An engine switch got through");
 Require(Refused(Good.Replace("effect_gi", "../../saves")), "A path got through");
 Require(Refused(Good.Replace("\"lantern_look\":1", "\"lantern_look\":2")), "A newer version got through");
@@ -90,7 +90,6 @@ Require(!Choices.Effects.Any(e => e.Key.Contains("steady", StringComparison.Ordi
 
 var ini = new IniFile();
 ini.Set("graphics_bloom", "2");
-ini.Set("upscaler", "dlss");
 Require(!Looks.IsCurrent(Looks.Presets[0], ini), "The original look does not read as current");
 var mine = Looks.FromCurrent(ini, "Now", "");
 Require(mine.Values.Count == 1 && mine.Values["graphics_bloom"] == "2", "FromCurrent took the wrong values");

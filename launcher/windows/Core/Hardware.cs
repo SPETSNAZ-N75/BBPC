@@ -6,7 +6,7 @@ namespace BloodborneLauncher.Core
 {
     /// <summary>
     /// What this PC has (GPU and its memory, CPU, RAM, the main display) and the settings that
-    /// suit it: upscaler, quality preset, output resolution, frame rate cap and motion vectors.
+    /// suit it: output resolution, render resolution scale, frame rate cap and motion vectors.
     /// The GPU comes from the display adapters' registry keys (the one with the most memory, so
     /// the discrete card on a laptop), the display from its current mode.
     /// </summary>
@@ -95,9 +95,6 @@ namespace BloodborneLauncher.Core
                 return ModelTier is { } model ? (Tier)Math.Min((int)model, (int)memory) : memory;
             }
         }
-
-        public bool RayTracingCapable =>
-            Rtx || (Vendor == "AMD" && Number(@"RX\s*(\d{4})") is >= 6000) || (Vendor == "Intel" && Has(@"\bArc\b"));
 
         /// <summary>One line for the UI: "NVIDIA GeForce RTX 5060 (8 GB) · AMD Ryzen 5 5600 (12 threads) · 2560 × 1440 at 165 Hz".</summary>
         public string Summary =>
@@ -328,7 +325,7 @@ namespace BloodborneLauncher.Core
             new(L.T("Balanced (recommended)"), StyleBalanced,
                 L.T("A good picture at a steady frame rate, picked for your graphics card and screen. The best start if you are not sure.")),
             new(L.T("Smoother"), StyleSmooth,
-                L.T("A higher frame rate (90 or 120 FPS when your screen and processor can show it) for a slightly softer picture: the game renders further below your screen's resolution and the upscaler fills in the rest.")),
+                L.T("A higher frame rate (90 or 120 FPS when your screen and processor can show it) for a slightly softer picture: the game renders at a lower resolution scale and the picture is scaled to your screen.")),
             new(L.T("Maximum FPS"), StyleFps,
                 L.T("As many frames as possible: the game renders well below your screen's resolution, with less model detail and the extras off, up to what your screen can show. For weaker PCs or fast screens; the picture is softer.")),
         };
@@ -352,8 +349,6 @@ namespace BloodborneLauncher.Core
             }
 
             var tier = GpuTier;
-            var dlss = Paths.DlssRuntime != null;
-            Ini(L.T("Upscaler"), "upscaler", Rtx && dlss ? "dlss" : OperatingSystem.IsWindows() ? "fsr" : Rdna4 ? "fsr4" : "fsr3", Choices.Upscalers);
 
             // The output: the display's own size, by name where it is one of the choices, else
             // "Display (auto)"; 1920 x 1080 when the display is unknown.
@@ -363,33 +358,35 @@ namespace BloodborneLauncher.Core
                 : Choices.OutputResolutions.Select(c => c.Value).FirstOrDefault(v => v == $"{ScreenWidth}x{ScreenHeight}") ?? "auto";
             Ini(L.T("Output resolution"), "output_res", output, Choices.OutputResolutions, "1920x1080");
 
-            // How far below the output the game renders: more for bigger outputs and smaller GPUs.
+            // How far below the output the game renders (resolution_scale): more for bigger outputs
+            // and smaller GPUs.
             var height = Choices.OutputSize(output).H;
-            var preset = (height, tier) switch
+            var scale = (height, tier) switch
             {
-                (<= 720, Tier.Weak) => 2,
-                (<= 1080, Tier.Weak) => 3,
-                (_, Tier.Weak) => 4,
-                (<= 720, Tier.Low) => 1,
-                (<= 720, _) => 0,
-                (<= 1080, Tier.High) => 0,
-                (<= 1080, Tier.Mid) => 1,
-                (<= 1080, _) => 2,
-                (<= 1440, Tier.High) => 1,
-                (<= 1440, Tier.Mid) => 2,
-                (<= 1440, _) => 3,
-                (_, Tier.High) => 2,
-                (_, Tier.Mid) => 3,
-                _ => 4,
+                (<= 720, Tier.Weak) => 0.50,
+                (<= 1080, Tier.Weak) => 0.55,
+                (_, Tier.Weak) => 0.50,
+                (<= 720, Tier.Low) => 0.75,
+                (<= 720, _) => 1.00,
+                (<= 1080, Tier.High) => 1.00,
+                (<= 1080, Tier.Mid) => 0.85,
+                (<= 1080, _) => 0.75,
+                (<= 1440, Tier.High) => 0.85,
+                (<= 1440, Tier.Mid) => 0.75,
+                (<= 1440, _) => 0.65,
+                (_, Tier.High) => 0.75,
+                (_, Tier.Mid) => 0.65,
+                _ => 0.50,
             };
-            preset = style switch
+            scale = style switch
             {
-                StyleQuality => Math.Max(0, preset - 1),
-                StyleSmooth => Math.Min(4, preset + 1),
-                StyleFps => Math.Min(4, Math.Max(3, preset + 2)),
-                _ => preset,
+                StyleQuality => Math.Min(Choices.ResolutionScaleMax, scale + 0.15),
+                StyleSmooth => Math.Max(Choices.ResolutionScaleMin, scale - 0.10),
+                StyleFps => Math.Max(Choices.ResolutionScaleMin, scale - 0.20),
+                _ => scale,
             };
-            Ini(L.T("Quality preset"), "preset", preset.ToString(), Choices.Presets, "0");
+            scale = Math.Clamp(Math.Round(scale, 2), Choices.ResolutionScaleMin, Choices.ResolutionScaleMax);
+            Ini(L.T("Resolution scale"), "resolution_scale", Choices.ResolutionScaleText(scale), fallback: "1.00");
 
             // 120 needs a fast display, a mid or better GPU and a CPU with 12+ threads (the game's
             // render thread is the limit); 60 otherwise.
@@ -407,12 +404,6 @@ namespace BloodborneLauncher.Core
             };
             Setting(L.T("Frame rate"), "fps_mode", fps, Choices.FpsModes);
 
-            // Character motion vectors cost about 10%: on for the biggest GPUs, off for the smallest.
-            if (style == StyleQuality) Ini(L.T("Object motion vectors"), "object_motion", "1", OnOff, "1");
-            else if (style == StyleFps) Ini(L.T("Object motion vectors"), "object_motion", "0", OnOff, "1");
-            else if (tier == Tier.High) Ini(L.T("Object motion vectors"), "object_motion", "1", OnOff, "1");
-            else if (tier <= Tier.Low || style == StyleSmooth) Ini(L.T("Object motion vectors"), "object_motion", "0", OnOff, "1");
-
             if (style != null || tier == Tier.Weak)
                 Ini(L.T("Model detail"), "model_lod",
                     style == StyleQuality && tier == Tier.High ? "-2"
@@ -425,7 +416,6 @@ namespace BloodborneLauncher.Core
             foreach (var effect in Choices.Effects)
             {
                 var off = (tier <= Tier.Low || style == StyleFps) && heavy.Contains(effect.Key)
-                       || effect.Key == "effect_ray_tracing" && (!RayTracingCapable || tier < Tier.High)
                        || tier == Tier.Weak && effect.Key is "effect_ssao" or "effect_dynamic_shadows";
                 if (off) Ini(effect.Title, effect.Key, "0", OnOff, effect.Default ? "1" : "0");
             }

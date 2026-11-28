@@ -8,67 +8,6 @@ namespace BloodborneLauncher.Core
     /// <summary>Every list the launcher offers, in English, with the values bbport expects.</summary>
     public static class Choices
     {
-        public static readonly Choice[] Upscalers = OperatingSystem.IsWindows()
-            ? new Choice[]
-            {
-                new("FSR", "fsr"),
-                new(L.T("FSR 4.1.1 (fsr4vk, experimental)"), "fsr411"),
-                new("FSR 3.1", "fsr3"),
-                new("DLSS (NVIDIA RTX)", "dlss"),
-                new("XeSS (Intel)", "xess"),
-                new(L.T("TAA (native anti-aliasing)"), "taa"),
-                new(L.T("Off"), "off"),
-            }
-            : new Choice[]
-            {
-                new("FSR 4", "fsr4"),
-                new("FSR 4.1.1", "fsr411"),
-                new("FSR 3", "fsr3"),
-                new("DLSS (NVIDIA RTX)", "dlss"),
-                new(L.T("TAA (native anti-aliasing)"), "taa"),
-                new(L.T("Off"), "off"),
-            };
-
-        /// <summary>frame_gen in lantern.ini: generated frames between the game's own (the engine's
-        /// vk_frame_generation.h; DLSS through NVIDIA Streamline, vk_streamline.h). Off by default.</summary>
-        public static readonly Choice[] FrameGeneration =
-        {
-            new(L.T("Off"), "off"),
-            new("FSR 3.1 (2x)", "fsr3", L.T("Needs an upscaler. Not in menus, movies or with HDR output")),
-            new("DLSS (NVIDIA RTX 40/50)", "dlss",
-                L.T("NVIDIA's frame generation with Reflex: 2x on RTX 40, up to 6x on RTX 50. Needs an upscaler and Hardware-accelerated GPU scheduling. Applied when the game starts")),
-            new("FSR Frame Generation (AMD)", "fsr",
-                L.T("AMD FSR SDK frame generation, 2x, paced by AMD's swapchain: FSR 4 (ML) on Radeon RX 9000 with Windows 11, FSR 3.1 on other GPUs. Needs an upscaler. Applies when the game starts: while it runs, after a restart")),
-        };
-
-        /// <summary>frame_gen_frames: DLSS generated frames per real one (more than one: RTX 50).</summary>
-        public static readonly Choice[] FrameGenFrames =
-        {
-            new("2x", "1", L.T("One generated frame per real one (RTX 40 and 50)")),
-            new("3x", "2", L.T("RTX 50 only")),
-            new("4x", "3", L.T("RTX 50 only")),
-            new("5x", "4", L.T("RTX 50 only")),
-            new("6x", "5", L.T("RTX 50 only")),
-        };
-
-        /// <summary>reflex: NVIDIA Reflex low latency while DLSS Frame Generation is loaded.</summary>
-        public static readonly Choice[] Reflex =
-        {
-            new(L.T("On"), "on", L.T("Lower input lag. Always on while DLSS Frame Generation runs")),
-            new(L.T("On + Boost"), "boost", L.T("Also keeps the GPU clocks up: a little lower lag, more power")),
-            new(L.T("Off"), "off", L.T("Only while DLSS Frame Generation is off")),
-        };
-
-        public static readonly Choice[] Presets =
-        {
-            new(L.T("Native AA (no upscaling; DLAA with DLSS)"), "0"),
-            new(L.T("Quality (x1.5)"), "1"),
-            new(L.T("Balanced (x1.7)"), "2"),
-            new(L.T("Performance (x2)"), "3"),
-            new(L.T("Ultra Performance (x3)"), "4"),
-            new(L.T("Custom (render scale below)"), "5"),
-        };
-
         public static readonly Choice[] OutputResolutions =
         {
             new(L.T("1280 × 720 (Steam Deck)"), "1280x720"),
@@ -117,8 +56,37 @@ namespace BloodborneLauncher.Core
                 : (1920, 1080);
         }
 
+        /// <summary>resolution_scale: the fraction of the output resolution the game renders at
+        /// (1.00 renders at the output, 0.50 at half width and height) and presents at the output.</summary>
+        public const double ResolutionScaleMin = 0.25;
+        public const double ResolutionScaleMax = 1.00;
+
+        public static double ResolutionScale(string text)
+        {
+            var v = double.TryParse(text,
+                System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out var parsed)
+                ? parsed : ResolutionScaleMax;
+            return Math.Clamp(v, ResolutionScaleMin, ResolutionScaleMax);
+        }
+
+        public static string ResolutionScaleText(double scale) =>
+            Math.Clamp(scale, ResolutionScaleMin, ResolutionScaleMax)
+                .ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+
+        public static int ResolutionScalePercent(double scale) =>
+            (int)Math.Round(ResolutionScale(ResolutionScaleText(scale)) * 100.0);
+
+        public static (int W, int H) RenderSize(int outputW, int outputH, double scale)
+        {
+            scale = ResolutionScale(ResolutionScaleText(scale));
+            var w = (int)Math.Round(outputW * scale);
+            var h = (int)Math.Round(outputH * scale);
+            return (Math.Max(1, w), Math.Max(1, h));
+        }
+
         // Chromatic aberration, depth of field, motion blur and the game's own anti-aliasing start off:
-        // the picture is clearer without them, and the upscalers anti-alias (players' advice).
+        // the picture is clearer without them (players' advice).
         public static readonly Effect[] Effects =
         {
             new("effect_chromatic_aberration", L.T("Chromatic aberration"), false),
@@ -137,7 +105,6 @@ namespace BloodborneLauncher.Core
             new("effect_volumetric_light", L.T("Volumetric sunlight"), false, L.T("Heavy")),
             new("effect_point_fog", L.T("Fog around lamps"), false, L.T("Heavy")),
             new("effect_point_shadows", L.T("Point light shadows") + L.T(" (experimental)"), false, L.T("Heavy")),
-            new("effect_ray_tracing", L.T("Ray traced lighting") + L.T(" (experimental)"), false, L.T("Sun, lamps and bounced light. Needs a GPU with ray tracing and a restart")),
             new("skip_intro", L.T("Skip intro videos"), false),
             new("debug_camera", L.T("Free camera"), false, L.T("Toggle with Cross + L3 / Space + Z")),
             new("debug_menu", L.T("Debug menu"), false,
@@ -198,17 +165,6 @@ namespace BloodborneLauncher.Core
             new("144 FPS", "144", L.T("For 144 Hz screens")),
             new(L.T("Uncapped"), "uncap", L.T("No frame-rate limit: the game's timing follows its frame rate. It can freeze at the end of a boss intro (Vicar Amelia's)")),
             new(L.T("30 FPS (as on PS4)"), "30"),
-        };
-
-        /// <summary>The DLSS model (BB_DLSS_PRESET): NVIDIA's render presets.</summary>
-        public static readonly Choice[] DlssModels =
-        {
-            new(L.T("Auto (per quality)"), "auto", L.T("NVIDIA's DLSS 4.5 pairing: K for DLAA, Quality and Balanced, M for Performance, L for Ultra Performance; K for all on RTX 20 and 30 cards")),
-            new(L.T("Transformer (preset K)"), "k", L.T("The newer model: steadier thin and moving objects (a weapon on the back, railings)")),
-            new(L.T("Transformer 2 (preset M)"), "m", L.T("DLSS 4.5's model for Performance: sharper, a little heavier")),
-            new(L.T("Transformer 2 (preset L)"), "l", L.T("DLSS 4.5's model for Ultra Performance")),
-            new(L.T("Transformer (preset J)"), "j", L.T("Like K, slightly less ghosting and a little more flicker")),
-            new(L.T("The DLL's default"), "default", L.T("Whatever the included DLSS version picks for each quality mode")),
         };
 
         /// <summary>What opens the port's in-game settings menu (BB_OVERLAY_KEYS).</summary>
