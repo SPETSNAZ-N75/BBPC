@@ -26,7 +26,7 @@ this will prevent a crash when vram is full.
 
 1. Download the appropriate archive from [BBPC Releases](https://github.com/SPETSNAZ-N75/BBPC/releases) and extract it.
 2. Run `BBPC-Config` and select your game folder (the one with `eboot.bin`).
-3. Press **Play**. Later starts can skip the window: `./BBPC` starts the game with the same settings , and `./lantern.sh /path/to/CUSA03173` starts it from a terminal.
+3. Press **Play**. Later starts can skip the window: `./BBPC` starts the game with the same settings , and `./lantern.sh /path/to/CUSA03173` starts it from a terminal.  
 NOTE: you may need to login or Disable Online play from BBPC-Config for `./BBPC` to work.
 
 ### Build from source
