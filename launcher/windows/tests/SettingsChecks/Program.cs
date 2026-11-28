@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 using System.Text.Json.Nodes;
 using BloodborneLauncher.Core;
+using BloodborneLauncher.Views;
 
 static void Require(bool condition, string message)
 {
@@ -12,8 +13,8 @@ GcMarksChecks.Run(Require);
 SafeModeChecks.Run(Require);
 ExtraEnvChecks.Run(Require);
 
-Require(Looks.SnapToOne(0.996) == 1 && Looks.SnapToOne(1.004) == 1 && Looks.SnapToOne(1) == 1, "Fog within 0.005 of 1 is exactly 1");
-Require(Looks.SnapToOne(0.99) == 0.99 && Looks.SnapToOne(1.01) == 1.01 && Looks.SnapToOne(0.5) == 0.5, "Fog further from 1 keeps its value");
+Require(GraphicsPage.SnapToOne(0.996) == 1 && GraphicsPage.SnapToOne(1.004) == 1 && GraphicsPage.SnapToOne(1) == 1, "Fog within 0.005 of 1 is exactly 1");
+Require(GraphicsPage.SnapToOne(0.99) == 0.99 && GraphicsPage.SnapToOne(1.01) == 1.01 && GraphicsPage.SnapToOne(0.5) == 0.5, "Fog further from 1 keeps its value");
 SeamlessPlacementChecks.Run(Require);
 
 static JsonObject Obj(string json) => (JsonObject)JsonNode.Parse(json)!;

@@ -10,7 +10,6 @@ namespace BloodborneLauncher.Views
             nameof(DisplayPage) => new DisplayPage(),
             nameof(GraphicsPage) => new GraphicsPage(),
             nameof(ControlsPage) => new ControlsPage(),
-            nameof(LooksPage) => new LooksPage(),
             nameof(TrophiesPage) => new TrophiesPage(),
             nameof(OnlinePage) => new OnlinePage(),
             nameof(SettingsPage) => new SettingsPage(),

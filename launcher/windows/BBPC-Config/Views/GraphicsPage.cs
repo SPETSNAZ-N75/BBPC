@@ -180,9 +180,12 @@ namespace BloodborneLauncher.Views
             ShowUi4k();
         }
 
+        /// <summary>Fog strength 1 is "no fog": values within 0.005 of it are stored as exactly 1.</summary>
+        public static double SnapToOne(double value) => Math.Abs(value - 1) < 0.005 ? 1 : value;
+
         private void IniSlider(SymbolRegular icon, string title, double min, double max, string key, Panel? into = null,
             double step = 0.05, double fallback = 1.0, bool snapToOne = false) =>
-            SliderRow(icon, title, null, min, max, step, () => ParseDouble(Ini.Get(key, Fmt(fallback)), fallback), v => Ini.Set(key, Fmt(snapToOne ? Looks.SnapToOne(v) : v)), into: into);
+            SliderRow(icon, title, null, min, max, step, () => ParseDouble(Ini.Get(key, Fmt(fallback)), fallback), v => Ini.Set(key, Fmt(snapToOne ? SnapToOne(v) : v)), into: into);
 
         private static SymbolRegular EffectIcon(string key) => key switch
         {
