@@ -33,11 +33,10 @@ def immediate(writes, address):
 
 
 class NativeUiTests(unittest.TestCase):
-    def test_presets_keep_ui_native(self):
-        for preset, expected in [(1, (1280, 720)), (2, (1130, 636)),
-                                 (3, (960, 540)), (4, (640, 360))]:
-            with self.subTest(preset=preset):
-                size = render_size({'upscaler': 'fsr3', 'preset': str(preset)})
+    def test_resolution_scale_keeps_ui_native(self):
+        for scale, expected in ((0.5, (960, 540)), (0.25, (480, 272))):
+            with self.subTest(scale=scale):
+                size = render_size({'resolution_scale': str(scale)})
                 self.assertEqual(size, expected)
                 writes = resolution_writes(XML, size, '01.09', SEGMENTS)
                 self.assertEqual(immediate(writes, SCENE_WIDTH), (0xB8, size[0]))
@@ -77,19 +76,20 @@ class NativeUiTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     resolution_writes(path, (960, 540), '01.09', SEGMENTS)
 
-    def test_native_and_disabled_upscaler_need_no_resolution_patch(self):
-        self.assertIsNone(render_size({'preset': '0'}))
-        self.assertIsNone(render_size({'upscaler': 'off', 'preset': '3'}))
+    def test_native_and_full_scale_need_no_resolution_patch(self):
+        self.assertIsNone(render_size({}))
+        self.assertIsNone(render_size({'resolution_scale': '1.00'}))
+        self.assertEqual(render_size({'resolution_scale': '0.10'}), (480, 272))
 
     def test_output_other_than_1080p_scales_the_scene(self):
-        self.assertIsNone(scaled_sizes({'output_res': '1920x1080', 'preset': '2'}))
-        for preset, expected in [(0, (1280, 720)), (2, (752, 424)), (4, (640, 360))]:
-            with self.subTest(preset=preset):
-                self.assertEqual(scaled_sizes({'output_res': '1280x720', 'preset': str(preset)}),
-                                 (expected, (1280, 720)))
-        self.assertEqual(scaled_sizes({'output_res': '3840x2160', 'preset': '3'}),
-                         ((1916, 1076), (3840, 2160)))
-        self.assertIsNone(scaled_sizes({'output_res': '1280x720', 'upscaler': 'taa', 'preset': '3'}))
+        self.assertIsNone(scaled_sizes({'output_res': '1920x1080'}))
+        self.assertEqual(scaled_sizes({'output_res': '1280x720'}), ((1280, 720), (1280, 720)))
+        self.assertEqual(scaled_sizes({'output_res': '1280x720', 'resolution_scale': '0.50'}),
+                         ((640, 360), (1280, 720)))
+        self.assertEqual(scaled_sizes({'output_res': '3840x2160', 'resolution_scale': '0.50'}),
+                         ((1920, 1080), (3840, 2160)))
+        self.assertEqual(scaled_sizes({'output_res': '1920x1080', 'resolution_scale': '0.50'}),
+                         ((960, 540), (1920, 1080)))
 
 
 class DebugPatchTests(unittest.TestCase):

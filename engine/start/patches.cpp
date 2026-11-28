@@ -421,13 +421,23 @@ int Round(double v) {
     return int(std::nearbyint(v));
 }
 
-std::optional<Size> RenderSize(const std::map<std::string, std::string>& settings, const std::string& override_size) {
+std::optional<Size> RenderSize(const std::map<std::string, std::string>& settings,
+                               const std::string& override_size, Size out) {
     if (!override_size.empty()) {
         const auto size = ParseSize(override_size);
         if (!size) throw Error("invalid render resolution " + override_size);
         return size;
     }
-    return std::nullopt;
+    double scale = 1.0;
+    if (const std::string text = Setting(settings, "resolution_scale").value_or(""); !text.empty()) {
+        char* end = nullptr;
+        const double value = std::strtod(text.c_str(), &end);
+        if (end && *end == '\0' && std::isfinite(value)) scale = value;
+    }
+    scale = std::clamp(scale, 0.25, 1.0);
+    if (scale >= 0.999 && out == kOutput) return std::nullopt;
+    return Size{std::max(4, Round(double(out.w) * scale / 4) * 4),
+                std::max(4, Round(double(out.h) * scale / 4) * 4)};
 }
 
 Size OutputSize(const std::map<std::string, std::string>& settings) {
@@ -732,11 +742,6 @@ std::optional<Size> ParseSize(std::string_view text) {
     return Size{values[0], values[1]};
 }
 
-std::optional<std::pair<Size, Size>> ScaledSizes(const std::map<std::string, std::string>& settings) {
-    (void)settings;
-    return std::nullopt;
-}
-
 PatchResult CompilePatches(const PatchRequest& request) {
     const std::string app_version = "01.09";
     const auto settings = ReadSettings(request.settings);
@@ -851,13 +856,13 @@ PatchResult CompilePatches(const PatchRequest& request) {
             Log("Patches: render pools left at the game's size: this executable differs there");
         }
     }
-    const std::optional<Size> size = request.render_res.empty() ? std::nullopt : RenderSize(settings, request.render_res);
     Size out = OutputSize(settings);
     if (!request.output_res.empty()) {
         const auto parsed = ParseSize(request.output_res);
         if (!parsed) throw Error("invalid output resolution " + request.output_res);
         out = *parsed;
     }
+    const std::optional<Size> size = RenderSize(settings, request.render_res, out);
     const Size ui = size ? UiSize(settings, out) : kOutput;
     if (size) {
         const Writes resolution = ResolutionWrites(xml, *size, app_version, segments, ui);
@@ -899,7 +904,7 @@ PatchResult CompilePatches(const PatchRequest& request) {
     }
     if (!request.patches_dir.empty()) {
         std::optional<std::pair<std::set<std::uint64_t>, Size>> resolution;
-        if (!(out == kOutput)) {
+        if (!(out == kOutput) || (size && !(*size == kOutput))) {
             std::set<std::uint64_t> footprint;
             for (const auto& [offset, data] : xml.Compile({kResolutionTemplate}, app_version, segments))
                 for (std::size_t i = 0; i < data.size(); ++i) footprint.insert(offset + i);

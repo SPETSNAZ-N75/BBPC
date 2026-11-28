@@ -147,7 +147,7 @@ int main(int argc, char** argv) {
     assert(chinese.at(110015).help == "关闭游戏并返回桌面。");
     assert(chinese.at(117010).text == "1280x720");
     assert(english.at(920000).text.find('\n') != std::string::npos);
-    assert(chinese.at(119100).text == "向前移动" && chinese.at(119129).text == "调试菜单" && chinese.at(119204).text == "其他");
+    assert(chinese.at(119100).text == "向前移动" && chinese.at(119129).text == "闪避" && chinese.at(119204).text == "其他");
     assert(english.at(119215).text.front() == ' ');
     assert(KindOf(110006) == Kind::Menu && KindOf(920001) == Kind::Question && KindOf(14000336) == Kind::Event);
     assert(Utf16("a😀") == std::u16string(u"a\U0001F600") && Utf16("한글") == u"한글");
@@ -212,16 +212,16 @@ int main(int argc, char** argv) {
     assert(refused);
 
     const Bytes movie = OptionMovie(Movie());
-    for (const char* name : {"PCGraphics", "PCControls", "PCKeys", "PCEffects", "PCCamera", "PCEnhance", "PCColour", "PCLighting", "PCDetail", "PCLooks"})
+    for (const char* name : {"PCGraphics", "PCControls", "PCKeys", "PCEffects", "PCCamera", "PCEnhance", "PCColour", "PCLighting", "PCDetail"})
         assert(Count(movie, std::string(name) + '\0') == 1);
-    for (const char* title : {"117020", "118020", "119020", "120020", "121020", "124020", "125020", "126020", "127020", "128020"})
+    for (const char* title : {"117020", "118020", "119020", "120020", "121020", "124020", "125020", "126020", "127020"})
         assert(Count(movie, std::string("StaticText_") + title) == 1);
     assert(Count(movie, "StaticText_113020") == 1);
-    assert(Count(movie, "Item_7_0") == 4);
+    assert(Count(movie, "Item_7_0") == 5);
     assert(Count(movie, "Item_6_0") == 1 + 1 + 4);
     assert(Count(movie, "Item_3_0") == 1 + 1 + 9);
     assert(Count(movie, "ScrollBarV") == 2);
-    assert(Count(movie, "OptionSetting_fla._ControllSetting") == 11);
+    assert(Count(movie, "OptionSetting_fla._ControllSetting") == 10);
     assert(movie[4] == (movie.size() & 0xff) && movie[5] == (movie.size() >> 8 & 0xff));
     refused = false;
     try { OptionMovie(movie); } catch (const Error&) { refused = true; }

@@ -7,7 +7,6 @@
 #include "graphics.h"
 #include "fog_scale.h"
 #include "menu_memory.h"
-#include "bbport_looks.h"
 #include "bbport_settings.h"
 #include <SDL3/SDL.h>
 #include <algorithm>
@@ -41,7 +40,7 @@ constexpr std::uint8_t kPadding[] = {0x66, 0x66, 0x66, 0x66, 0x66, 0x66, 0x2e, 0
 
 constexpr std::uint32_t kEnhancementsRow = 110013, kGraphicsRow = 110007, kEffectsRow = 110010, kColourRow = 110014;
 constexpr std::uint32_t kControlsRow = 110008, kKeysRow = 110009, kCameraRow = 110011, kQuitRow = 110015;
-constexpr std::uint32_t kLightingRow = 110016, kDetailRow = 110017, kLooksRow = 110018;
+constexpr std::uint32_t kLightingRow = 110016, kDetailRow = 110017;
 constexpr std::uint32_t kTitleQuitRow = 122000, kQuitQuestion = 920001;
 
 char g_section[32] = "PCEnhance";
@@ -59,6 +58,7 @@ struct Setting {
     std::atomic<float>* amount = nullptr;
     bool fog = false;
     std::atomic<int>* number = nullptr;
+    std::atomic<float>* ratio = nullptr;
     std::uint8_t byte = 0;
     std::int32_t word = 0;
     std::int32_t seen = 0;
@@ -69,6 +69,13 @@ std::int32_t Read(const Setting& s) {
     if (s.flag) return s.flag->load() ? 1 : 0;
     if (s.amount && s.fog) return FogScale::MenuStep(s.amount->load(), s.base, s.step, 10);
     if (s.amount) return std::int32_t(std::clamp(std::lround((s.amount->load() - s.base) / s.step), 0l, 10l));
+    if (s.ratio) {
+        const int percent = int(std::lround(s.ratio->load() * 100.0f));
+        int best = 0;
+        for (int i = 1; i < int(s.choices.size()); ++i)
+            if (std::abs(s.choices[i].value - percent) < std::abs(s.choices[best].value - percent)) best = i;
+        return best;
+    }
     const int v = s.number->load();
     return s.kind == Kind::Pick ? std::clamp(v, 0, int(s.choices.size()) - 1) : std::clamp(v, 0, 10);
 }
@@ -77,6 +84,7 @@ void Write(Setting& s, std::int32_t v) {
     s.seen = v;
     if (s.flag) *s.flag = v != 0;
     else if (s.amount) *s.amount = s.base + float(v) * s.step;
+    else if (s.ratio) *s.ratio = float(s.choices[v].value) / 100.0f;
     else *s.number = v;
 }
 
@@ -95,8 +103,7 @@ const Choice kSunShadows[] = {{0, 127010}, {1, 127011}, {2, 127012}};
 const Choice kLampShadows[] = {{0, 127010}, {1, 127013}, {2, 127014}};
 const Choice kBlurQuality[] = {{0, 127010}, {1, 127013}};
 const Choice kFogFalloff[] = {{BbSettings::PointFogFalloffClassic, 127015}, {BbSettings::PointFogFalloffInverseSquare, 127016}};
-const Choice kLookChoices[] = {{0, 128010}, {1, 128011}, {2, 128012}, {3, 128013}, {4, 128014}, {5, 128016}, {6, 128015}};
-static_assert(std::size(kLookChoices) == BbLooks::PresetCount + 2);
+const Choice kRenderScales[] = {{100, 117021}, {75, 117022}, {50, 117023}, {33, 117024}, {25, 117025}};
 
 Setting Toggle(std::uint32_t id, std::int32_t def, bool picture = false) { return {Kind::Toggle, id, def, 0, 0, {}, picture}; }
 Setting Slider(std::uint32_t id, std::int32_t def, float base = 0, float step = 1, bool picture = false) {
@@ -107,7 +114,8 @@ Setting Pick(std::uint32_t id, std::int32_t def, std::span<const Choice> choices
 Setting g_enhancements[] = {Toggle(124001, 0), Toggle(124002, 0), Toggle(124004, 0)};
 Setting g_graphics[] = {Toggle(117001, 0, true),           Toggle(117000, 1, true),
                         Slider(117007, 5, 0, 0.2f, true),  Slider(117006, 0, 1, 0.2f, true),
-                        Pick(117004, BbSettings::OutputDefault, kOutputs), Slider(117008, 10, 0, 0.1f, true)};
+                        Pick(117004, BbSettings::OutputDefault, kOutputs), Pick(117009, 0, kRenderScales),
+                        Slider(117008, 10, 0, 0.1f, true)};
 Setting g_effects[] = {Toggle(117005, 0, true), Toggle(117002, 0, true), Toggle(117003, 0, true),
                        Toggle(120001, 1, true), Slider(120000, 10, 0, 0.1f, true)};
 Setting g_colour[] = {Toggle(125004, 0),
@@ -123,7 +131,6 @@ Setting g_lighting[] = {Toggle(126000, 0), Toggle(126001, 0), Toggle(126002, 0),
 Setting g_detail[] = {Toggle(127000, 0), Slider(127001, 5, 0, 0.2f), Toggle(127002, 0), Toggle(127003, 0),
                       Slider(127004, 5, 0, 0.2f), Pick(127005, 0, kSunShadows), Pick(127006, 0, kLampShadows),
                       Pick(127007, 0, kBlurQuality), Pick(127008, BbSettings::PointFogFalloffClassic, kFogFalloff)};
-Setting g_looks[] = {Pick(128000, 0, kLookChoices)};
 constexpr int kGraphicsPick = 4;
 
 struct Section {
@@ -139,9 +146,8 @@ Section g_sections[] = {
     {"PCControls", kControlsRow, g_controls, false},       {"PCKeys", kKeysRow, {}, false},
     {"PCCamera", kCameraRow, g_camera, true},
     {"PCLighting", kLightingRow, g_lighting, true},        {"PCDetail", kDetailRow, g_detail, true},
-    {"PCLooks", kLooksRow, g_looks, false},
 };
-enum { kEnhance, kGraphics, kEffects, kColour, kControls, kKeys, kCamera, kLighting, kDetail, kLooks, kSectionCount };
+enum { kEnhance, kGraphics, kEffects, kColour, kControls, kKeys, kCamera, kLighting, kDetail, kSectionCount };
 static_assert(std::size(g_sections) == kSectionCount);
 bool g_offered[kSectionCount]{};
 
@@ -220,12 +226,12 @@ template <int S> std::int64_t GUEST Open(void* root, void* params) {
 template <int S> void* GUEST RowOpener(void* out, void* ctx) { return OptionRows::OpenThrough(out, ctx, &Open<S>); }
 constexpr OptionRows::Opener kOpeners[] = {&RowOpener<0>, &RowOpener<1>, &RowOpener<2>, &RowOpener<3>,
                                            &RowOpener<4>, &RowOpener<5>, &RowOpener<6>, &RowOpener<7>,
-                                           &RowOpener<8>, &RowOpener<9>};
+                                           &RowOpener<8>};
 static_assert(std::size(kOpeners) == kSectionCount);
 bool HandlersEven() {
     const OptionRows::Handler handlers[] = {&Handler<0>, &Handler<1>, &Handler<2>, &Handler<3>,
                                             &Handler<4>, &OptionKeys::Build, &Handler<6>,
-                                            &Handler<7>, &Handler<8>, &Handler<9>};
+                                            &Handler<7>, &Handler<8>};
     for (const auto h : handlers)
         if (reinterpret_cast<std::uintptr_t>(h) & 1) return false;
     return true;
@@ -351,8 +357,9 @@ bool BindSettings() {
     g_graphics[2].amount = &s.graphics_ao_strength;
     g_graphics[3].amount = &s.graphics_shadow_scale;
     g_graphics[4].number = &s.output_res;
-    g_graphics[5].amount = &s.graphics_fog;
-    g_graphics[5].fog = true;
+    g_graphics[5].ratio = &s.resolution_scale;
+    g_graphics[6].amount = &s.graphics_fog;
+    g_graphics[6].fog = true;
     effect(g_effects[0], blur);
     effect(g_effects[1], dof);
     effect(g_effects[2], ca);
@@ -392,7 +399,6 @@ bool BindSettings() {
     g_detail[6].number = &s.graphics_local_shadow_resolution;
     g_detail[7].number = &s.graphics_motion_blur_quality;
     g_detail[8].number = &s.graphics_point_fog_falloff;
-    g_looks[0].number = &s.look_choice;
     return true;
 }
 }
@@ -432,7 +438,7 @@ bool Install(std::uint8_t* image, std::size_t size) {
     OptionRows::Bind(g_image);
     g_offered[kEnhance] = true;
     g_offered[kGraphics] = g_offered[kEffects] = g_offered[kColour] = Graphics::Enabled();
-    g_offered[kLighting] = g_offered[kDetail] = g_offered[kLooks] = Graphics::Enabled();
+    g_offered[kLighting] = g_offered[kDetail] = Graphics::Enabled();
     g_offered[kControls] = g_offered[kKeys] = settings.pc_controls;
     g_offered[kCamera] = settings.camera_controls;
 
@@ -480,13 +486,6 @@ void Tick() {
             Write(s, v);
             changed = true;
             picture |= s.picture;
-            if (&s == &g_looks[0]) {
-                if (v >= 1 && v <= BbLooks::PresetCount) {
-                    BbLooks::Apply(v - 1);
-                } else if (v == BbLooks::PresetCount + 1) {
-                    BbLooks::GoBack();
-                }
-            }
         }
     }
     auto& settings = BbSettings::Get();

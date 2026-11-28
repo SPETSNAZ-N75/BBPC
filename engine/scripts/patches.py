@@ -238,15 +238,22 @@ def read_settings(path):
     return settings
 
 
+def resolution_scale(settings):
+    """The scene's share of the output resolution (BBPC.ini resolution_scale, 0.25..1.00)."""
+    try: scale=float(settings.get('resolution_scale','1.00') or 1.00)
+    except ValueError: return 1.0
+    return max(0.25,min(1.0,scale))
+
+
 def render_size(settings,override=''):
-    """Render resolution for the upscaler preset, or None for native."""
+    """The scene size: output_res times resolution_scale, or None at native 1080p."""
     if override:
         w,h=(int(v) for v in override.lower().split('x'))
         return (w,h)
-    if settings.get('upscaler','fsr3')=='off': return None
-    scale=preset_scale(settings)
-    if scale==1.0: return None
-    return tuple(max(2,round(v/scale/2)*2) for v in OUTPUT_SIZE)
+    out=output_size(settings)
+    scale=resolution_scale(settings)
+    if scale>=0.999 and out==OUTPUT_SIZE: return None
+    return tuple(max(4,round(v*scale/4)*4) for v in out)
 
 
 def output_size(settings):
@@ -263,17 +270,11 @@ def output_size(settings):
 
 
 def scaled_sizes(settings):
-    """(render, output) for an output other than 1080p (above it, or 720p for the Steam Deck):
-    the game renders at output / preset scale (or at the output size without upscaler) and the
-    upscaler fills the output. None at 1080p and for TAA (native, live host targets only)."""
+    """(render, output) when the output is not native 1080p or resolution_scale reduces the scene;
+    the presenter fills the output. None at 1080p and 100%."""
     out=output_size(settings)
-    if out==OUTPUT_SIZE or settings.get('upscaler')=='taa': return None
-    scale=1.0
-    if settings.get('upscaler','fsr3')!='off':
-        scale=preset_scale(settings)
-    scale=max(1.0,min(scale,out[0]/640,out[1]/360))
-    render=tuple(max(4,round(v/scale/4)*4) for v in out)
-    if render==OUTPUT_SIZE: render=(1916,1076)
+    render=render_size(settings)
+    if render is None: return None
     return render,out
 
 
@@ -695,7 +696,7 @@ def main():
     p.add_argument('--out',type=Path,default=Path(__file__).resolve().parent.parent/'out')
     p.add_argument('--settings',type=Path,default=Path(__file__).resolve().parent.parent/'BBPC.ini')
     p.add_argument('--game-dir',type=Path,default=Path(os.environ.get('BB_GAME_DIR','../CUSA03173')))
-    p.add_argument('--render-res',default='',help='render resolution WxH (overrides the preset)')
+    p.add_argument('--render-res',default='',help='render resolution WxH (overrides resolution_scale)')
     p.add_argument('--print-preset-size',action='store_true',help='print the selected preset size, if reduced')
     p.add_argument('--output-res',default='',help='output resolution WxH (the upscaler\'s; the UI stays 1920x1080)')
     p.add_argument('--print-scaled',action='store_true',
@@ -768,7 +769,7 @@ def main():
             names.append(heap)
         print(f'Patches: scene {size[0]}x{size[1]}; UI {ui[0]}x{ui[1]}')
     if a.patches_dir:
-        resolution=(resolution_footprint(a.xml,a.app_version,segments),out) if out!=OUTPUT_SIZE else None
+        resolution=(resolution_footprint(a.xml,a.app_version,segments),out) if out!=OUTPUT_SIZE or (size and size!=OUTPUT_SIZE) else None
         writes+=compile_external(external_selection(external_patches(a.patches_dir,a.app_version,a.xml),
                                                     a.patches_config),segments,resolution,elf)
     heap_bytes={offset+i for offset,data in compile_patches(a.xml,[HEAP_PATCH],a.app_version,segments)

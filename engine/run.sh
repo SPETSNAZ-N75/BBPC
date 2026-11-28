@@ -103,14 +103,13 @@ if [[ $fps != 30 && ${LANTERN_FRAMERATE:-1} != 0 && -n ${BB_ENGINE_IMAGE_SHA256:
 else
     unset LANTERN_FRAMERATE_FROM_ENGINE
 fi
-# bbport.ini output_res other than 1080p (720p for the Steam Deck, 1440p, 2160p): the whole game
-# renders at the preset's size of the output (a patch), the upscaler fills the output, the UI is
-# drawn at the output size. Preset and output changes need a restart.
-# Live resolution changes keep the guest at 1920x1080 and scale host targets at run time instead
-# (output and presets change in the menu without a restart, but post-processing stays at 1080p
-# and scene targets are copied back: much slower on the Steam Deck and older GPUs). Chosen by
-# BB_LIVE_RES=0/1, else bbport.ini live_resolution=0/1/auto (auto: the GPU check, strong
-# discrete GPUs get them); off when unset. 1080p output and TAA always use the live path.
+# BBPC.ini output_res other than 1080p, and resolution_scale below 100%, choose the scene size
+# at startup (a patch); the presenter fills the output and the UI stays at the 1080p layout.
+# Both need a restart. Live resolution changes keep the guest at 1920x1080 and scale host targets
+# at run time instead (output changes in the menu without a restart, but post-processing stays
+# at 1080p and scene targets are copied back: much slower on the Steam Deck and older GPUs).
+# Chosen by BB_LIVE_RES=0/1, else BBPC.ini live_resolution=0/1/auto (auto: the GPU check, strong
+# discrete GPUs get them); off when unset. Rendering scale forces the startup patch.
 if [[ -z ${BB_RENDER_RES:-} ]]; then
     read -r scaled_render scaled_output < <("$PYTHON" scripts/patches.py --print-scaled --settings "$BB_CONFIG") || true
 fi
@@ -131,22 +130,13 @@ if [[ -n ${scaled_output:-} ]]; then
             [[ $line == *MANGOHUD* ]] || printf '%s\n' "$line"; done >&2)) || live=0
     fi
     [[ $live == 1 ]] || live=0
+    # A scene smaller than the output (resolution_scale) can only be patched at startup.
+    if [[ -n ${scaled_render:-} && $scaled_render != "$scaled_output" ]]; then live=0; fi
 fi
 if [[ $live == 1 ]]; then
     echo "Output ${scaled_output}: live resolution changes (live_resolution=1: live changes; 0 would patch the scene size at startup)"
 elif [[ -n ${scaled_output:-} ]]; then
-    early=${BB_UPSCALE_EARLY:-}
-    if [[ -z $early && -f $BB_CONFIG ]]; then
-        while IFS= read -r line || [[ -n $line ]]; do
-            [[ $line =~ ^upscale_before_post=([01]) ]] && early=${BASH_REMATCH[1]}
-        done < "$BB_CONFIG"
-    fi
-    if [[ $early == 1 ]] && (( ${scaled_output%x*} % 4 == 0 && ${scaled_output#*x} % 4 == 0 )); then
-        scaled_render=$scaled_output
-        export BB_UPSCALE_EARLY=1
-    else
-        unset BB_UPSCALE_EARLY
-    fi
+    unset BB_UPSCALE_EARLY
     export BB_RENDER_RES=$scaled_render BB_OUTPUT_RES=$scaled_output BB_AUTO_RENDER_RES=1
     export BB_DMEM_MB=${BB_DMEM_MB:-9152}
     echo "Output ${scaled_output}: scene ${scaled_render}, direct memory ${BB_DMEM_MB} MiB (live_resolution=0: startup patch; 1 would allow live changes)"

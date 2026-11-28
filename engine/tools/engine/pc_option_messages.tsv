@@ -8,7 +8,7 @@
 # Graphics, 118000 PC Controls, 119000 Key Bindings, 120000 PC Effects, 121000
 # PC Camera, 122000 the title menu's Quit to Desktop, 123000 Steam Deck (shown on a
 # Deck only), 124000 PC Enhancements, 125000 PC Colour, 126000 PC Lighting, 127000 PC Lighting
-# Detail, 128000 PC Looks - and 110006..110014, 110016 to 110018 for the System rows
+# Detail - and 110006..110014, 110016 to 110017 for the System rows
 # that open them, 110015 the System list's Quit to Desktop. All are unused in the shipped menu.msgbnd. (Motion blur,
 # depth of field and chromatic aberration moved to PC Effects with their
 # 117000 ids.)
@@ -101,20 +101,16 @@
 127014	Very High		很高		Очень высокое
 127015	Classic		经典		Классический
 127016	Inverse-Square		平方反比		Обратный квадрат
-110018	PC Looks	Lighting presets, including BB Remastered, and a way back to your settings.	PC 画面风格	光照预设（含 BB Remastered），并可恢复你的设置。	Образы (ПК)	Пресеты освещения, включая BB Remastered, и возврат к вашим настройкам.
-128020	PC Looks		PC 画面风格		Образы (ПК)
-128000	Look	Applies at once. Reflections, parallax and shadow sizes need a restart.	风格	立即应用。反射、视差和阴影尺寸需要重启。	Образ	Применяется сразу. Отражения, параллакс и размеры теней требуют перезапуска.
-128010	Keep My Settings		保留我的设置		Мои настройки
-128011	Original Look		原版风格		Исходный вид
-128012	Performance		性能		Производительность
-128013	Better Shadows		增强阴影		Лучшие тени
-128014	BB Remastered		BB Remastered		BB Remastered
-128016	PS4 Original		PS4 原版画面		Как на PS4
-128015	Back to My Settings		恢复我的设置		Вернуть мои настройки
 121020	PC Camera		PC 镜头		Камера (ПК)
 121000	Camera Distance	How far behind the character the camera sits. 5 is the game's own.	镜头距离	镜头在角色后方的距离。5 为游戏原始值。	Дистанция камеры	Как далеко позади персонажа находится камера. 5 — как в оригинале
 121001	Camera Height	How high above the character the camera looks. 5 is the game's own.	镜头高度	镜头在角色上方的高度。5 为游戏原始值。	Высота камеры	Высота камеры над персонажем. 5 — как в оригинале
-117004	Output Resolution	Existing upscaler output setting. Restart required unless Live Resolution is enabled.	输出分辨率	现有的超分辨率输出设置。除非开启实时切换分辨率，否则需要重启游戏。	Разрешение вывода	Изменить исходное разрешение апскейлера. Требуется перезапуск, если не включена смена разрешения на лету
+117004	Output Resolution	The final resolution the game is presented at. Restart required unless Live Resolution is enabled.	输出分辨率	游戏最终呈现的分辨率。除非开启实时切换分辨率，否则需要重启游戏。	Разрешение вывода	Итоговое разрешение, в котором выводится игра. Требуется перезапуск, если не включена смена разрешения на лету
+117009	Rendering Resolution	The 3D scene's share of the output resolution; the UI and HUD stay sharp. Restart required.	渲染分辨率	3D 场景占输出分辨率的比例；界面和 HUD 保持清晰。需要重启游戏。	Разрешение рендера	Доля разрешения вывода для 3D-сцены; интерфейс и HUD остаются чёткими. Требуется перезапуск.
+117021	100%
+117022	75%
+117023	50%
+117024	33%
+117025	25%
 117010	1280x720
 117011	1600x900
 117012	1920x1080

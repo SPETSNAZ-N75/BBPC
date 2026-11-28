@@ -73,9 +73,14 @@ class RestartResolutionTests(unittest.TestCase):
 
     def test_outputs_other_than_1080p_patch_the_render_size_and_restarts_recompute_it(self):
         rows = self.run_restarts()
-        self.assertEqual([row['BB_RENDER_RES'] for row in rows], ['852x480', '640x360', None])
+        self.assertEqual([row['BB_RENDER_RES'] for row in rows], ['1280x720', '1280x720', None])
         self.assertEqual([row['BB_OUTPUT_RES'] for row in rows], ['1280x720', '1280x720', None])
         self.assertEqual([row['BB_AUTO_RENDER_RES'] for row in rows], ['1', '1', None])
+
+    def test_rendering_scale_patches_the_scene_and_forces_startup(self):
+        rows = self.run_restarts(live=True, ini_extra='resolution_scale=0.50\n')
+        self.assertEqual(rows[0]['BB_RENDER_RES'], '640x360')
+        self.assertEqual(rows[0]['BB_OUTPUT_RES'], '1280x720')
 
     def test_live_resolution_keeps_guest_sizes_native(self):
         rows = self.run_restarts(live=True)
@@ -86,11 +91,11 @@ class RestartResolutionTests(unittest.TestCase):
     def test_live_resolution_setting_and_gpu_check(self):
         self.assertIsNone(self.run_restarts(ini_extra='live_resolution=1\n')[0]['BB_RENDER_RES'])
         self.assertEqual(self.run_restarts(ini_extra='live_resolution=0\n', caps=1)[0]['BB_RENDER_RES'],
-                         '852x480')
-        self.assertEqual(self.run_restarts(caps=1)[0]['BB_RENDER_RES'], '852x480')
+                         '1280x720')
+        self.assertEqual(self.run_restarts(caps=1)[0]['BB_RENDER_RES'], '1280x720')
         self.assertIsNone(self.run_restarts(ini_extra='live_resolution=auto\n', caps=1)[0]['BB_RENDER_RES'])
         self.assertEqual(self.run_restarts(ini_extra='live_resolution=auto\n', caps=0)[0]['BB_RENDER_RES'],
-                         '852x480')
+                         '1280x720')
 
     def test_live_resolution_log_names_the_value_in_use(self):
         startup, live = [], []
@@ -112,7 +117,7 @@ class RestartResolutionTests(unittest.TestCase):
 
     def test_live_resolution_without_sed_or_grep(self):
         self.assertEqual(self.run_restarts(ini_extra='live_resolution=0\n', caps=1,
-                                           bare_path=True)[0]['BB_RENDER_RES'], '852x480')
+                                           bare_path=True)[0]['BB_RENDER_RES'], '1280x720')
         self.assertIsNone(self.run_restarts(ini_extra='live_resolution=auto\n', caps=1,
                                             bare_path=True)[0]['BB_RENDER_RES'])
 
