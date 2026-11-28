@@ -4,17 +4,17 @@ BBPC is a modified fork of Lantern Engine, It strips most of the features lower 
 
 
 ## hardware used for testing: 
-CPU: Intel i5 6400
-RAM: 8GB DDR3
-GPU: Nvidia GTX 1050 ti 4GB
-OS : Arch Linux 
-GPU Driver: Nvidia DKMS 580.XX
-game settings: 
-Motion Blur: on/off
-Dof: off
-AO: On ( games default)
-AA: off
-results are 24 ~ 55 performance may vary,  average fps with a 2 hour playtime: 47 fps
+CPU: Intel i5 6400  
+RAM: 8GB DDR3  
+GPU: Nvidia GTX 1050 ti 4GB  
+OS : Arch Linux   
+GPU Driver: Nvidia DKMS 580.XX  
+game settings:   
+Motion Blur: on/off  
+Dof: off  
+AO: On ( games default)  
+AA: off  
+results are 24 ~ 55 performance may vary,  average fps with a 2 hour playtime: 47 fps  
 
 ## NOTE FOR 4GB Vram users 
 in BBPC-Config > Settings > Diagnostics , Add ``` LANTERN_TWIN_EVICT=1 ``` 
