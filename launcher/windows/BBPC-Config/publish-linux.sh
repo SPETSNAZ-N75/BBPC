@@ -3,7 +3,7 @@
 set -euo pipefail
 launcher=${BBPC_LAUNCHER_SRC:-${LANTERN_LAUNCHER_SRC:-$(cd -- "$(dirname -- "$0")/.." && pwd)}}
 out=${1:?usage: publish-linux.sh <output folder> [version] [informational version]}
-version=${2:-1.0.0}
+version=${2:-1.0.1}
 informational=${3:-$version}
 tree=${BBPC_CONFIG_TREE:-${LANTERN_LAUNCHER_TREE:-$HOME/bbpc-config-build}}
 mkdir -p "$tree"

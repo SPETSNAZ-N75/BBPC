@@ -35,7 +35,7 @@ Both Linux binaries are built by one script. It needs the .NET 8 SDK; NativeAOT 
 
 ```bash
 cd launcher/windows
-./BBPC-Config/publish-linux.sh /path/to/output 1.0.0
+./BBPC-Config/publish-linux.sh /path/to/output 1.0.1
 ```
 
 That folder then holds two self-contained executables:
