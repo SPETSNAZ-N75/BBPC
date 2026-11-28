@@ -81,8 +81,10 @@ namespace BloodborneLauncher.Core
                 {
                     // The engine's native start: the boot image, mods, patches, then bb-probe.
                     info = new ProcessStartInfo(Paths.Start);
+                    info.ArgumentList.Add("--game-dir");
+                    info.ArgumentList.Add(GameEnvironment.GameDir(s));
                 }
-                else
+                else if (OperatingSystem.IsWindows())
                 {
                     // An engine older than 0.9.32 (a launcher update before the engine's): its Python
                     // runs scripts\run_windows.py.
@@ -90,9 +92,18 @@ namespace BloodborneLauncher.Core
                     info = new ProcessStartInfo(python);
                     if (python == "py") info.ArgumentList.Add("-3");
                     info.ArgumentList.Add(Path.Combine(Paths.EngineDir, "scripts", "run_windows.py"));
+                    info.ArgumentList.Add("--game-dir");
+                    info.ArgumentList.Add(GameEnvironment.GameDir(s));
                 }
-                info.ArgumentList.Add("--game-dir");
-                info.ArgumentList.Add(GameEnvironment.GameDir(s));
+                else
+                {
+                    // A source checkout built before out/bb-start existed: run.sh is the Linux start
+                    // (it takes the game folder from BB_GAME_DIR, which the environment below sets).
+                    var run = Path.Combine(Paths.EngineDir, "run.sh");
+                    if (!File.Exists(run))
+                        return $"The engine is not built: {Paths.Start} is missing. Run engine/build.sh first.";
+                    info = new ProcessStartInfo(run);
+                }
             }
 
             info.WorkingDirectory = Paths.IsPortDir(Paths.PortDir) ? Paths.EngineDir : Environment.CurrentDirectory;

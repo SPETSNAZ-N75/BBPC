@@ -313,6 +313,10 @@ else
 "$CC" "${cstd[@]}" -O2 -g -Wall -Wextra -Werror "${threads[@]}" -mgeneral-regs-only "${includes[@]}" -I. -Isrc -c src/isa_emulate.c -o out/isa_emulate.o
 "$CC" "${cstd[@]}" -O2 -g -Wall -Wextra -Werror "${threads[@]}" "${includes[@]}" -I. -Isrc src/probe.c src/isa_rewrite.c out/isa_emulate.o "${runtime[@]}" src/vulkan_smoke.c out/libatrac9.a -lm "${gpu[@]}" "${libraries[@]}" "${link[@]}" -o out/bb-probe
 echo "Built $PWD/out/bb-probe"
+# The launcher runs out/bb-start, as the Linux package ships it; a checkout gets the same file.
+if [[ -z $windows && -f packaging/linux/bb-start ]]; then
+    install -m755 packaging/linux/bb-start out/bb-start
+fi
 # GPU and controller inventory; keep the Windows C dialect and include SDL headers.
 "$CC" "${no_dialog[@]}" "${cstd[@]}" -O2 -Wall -Wextra -Werror "${includes[@]}" tools/gpu_capabilities.c "${libraries[@]}" -o out/bb-gpu-capabilities
 fi

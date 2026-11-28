@@ -49,7 +49,7 @@ cd engine
 ./build.sh
 ```
 
-The script configures the renderer in `engine/out/gpu/`, builds it together with the asset helpers, and writes the result to `engine/out/` (`bb-probe`, `bb-gpu-capabilities`, `libbbgpu.so` in `out/gpu/`, and the generated assets). For quicker iteration, `BB_GATE=fast ./build.sh` disables LTO and PGO; `BB_JOBS=N ./build.sh` limits parallel jobs on low-memory machines.
+The script configures the renderer in `engine/out/gpu/`, builds it together with the asset helpers, and writes the result to `engine/out/` (`bb-probe`, `bb-start`, `bb-gpu-capabilities`, `libbbgpu.so` in `out/gpu/`, and the generated assets). For quicker iteration, `BB_GATE=fast ./build.sh` disables LTO and PGO; `BB_JOBS=N ./build.sh` limits parallel jobs on low-memory machines.
 
 Run the build from the checkout against your own game folder:
 
