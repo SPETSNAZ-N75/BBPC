@@ -17,7 +17,7 @@ AA: off
 results are 24 ~ 55 performance may vary,  average fps with a 2 hour playtime: 47 fps  
 
 ## NOTE FOR 4GB Vram users 
-in BBPC-Config > Settings > Diagnostics , Add ``` LANTERN_TWIN_EVICT=1 ``` 
+in BBPC-Config > Settings > Diagnostics , Add ``` LANTERN_TWIN_EVICT=1 ``` to Extra Variables  
 this will prevent a crash when vram is full.
 
 **No game files are included.** You need your own legal copy of Bloodborne, dumped from your own PS4.
