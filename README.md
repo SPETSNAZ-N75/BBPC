@@ -1,3 +1,4 @@
+# some things poorly added, will remove later. (lookin at you internal resolution )
 # BBPC
 
 BBPC is a modified fork of Lantern Engine, It strips most of the features lower end hardware don't need. 
