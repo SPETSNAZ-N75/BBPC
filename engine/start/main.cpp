@@ -414,12 +414,6 @@ int Main(std::vector<std::wstring> arguments) {
         return 1;
     }
     std::error_code error;
-    if (!Env("BB_FSR411_DIR") && !fs::is_directory(folders.engine / "fsr4_411", error) && fs::is_directory(data / "fsr4_411", error))
-        SetEnv("BB_FSR411_DIR", Utf8(data / "fsr4_411"));
-    if (!Env("BB_FSR4VK_DIR") && fs::is_regular_file(folders.engine / "fsr4vk" / "amd_fidelityfx_upscaler_vk.dll", error))
-        SetEnv("BB_FSR4VK_DIR", Utf8(folders.engine / "fsr4vk"));
-    if (!Env("BB_FSR_SDK_DIR") && fs::is_regular_file(folders.engine / "fsr_sdk" / "amd_fidelityfx_loader_vk.dll", error))
-        SetEnv("BB_FSR_SDK_DIR", Utf8(folders.engine / "fsr_sdk"));
     const fs::path remembered = out / "game_dir.txt";
     if ((!game || game->empty()) && fs::is_regular_file(remembered, error)) game = Trim(ReadText(remembered));
     const fs::path game_dir = game && !game->empty() ? Path(*game) : folders.package.parent_path() / "CUSA03173";
@@ -567,18 +561,6 @@ int Main(std::vector<std::wstring> arguments) {
                 Log("Engine: Dream mirror prepared locally: %s", Utf8(asset).c_str());
             } catch (const std::exception& e) {
                 Log("Engine: Dream mirror skipped: %s", e.what());
-            }
-        }
-        if (Setting(settings, "ui_4k") != "0") {
-            std::error_code ui_error;
-            const fs::path ui = data / "engine-assets" / "ui-4k";
-            if (fs::is_regular_file(ui / "complete", ui_error)) {
-                SetEnv("BB_UI_4K", Utf8(ui));
-                Log("Engine: 4K menu textures from %s", Utf8(ui).c_str());
-                if (Setting(settings, "ui_2k") == "1") {
-                    SetEnv("BB_UI_2K", "1");
-                    Log("Engine: menu textures drawn at 2K detail (half the built size, a quarter of the video memory)");
-                }
             }
         }
         if (is_on("change_appearance") || is_on("camera_controls") || is_on("rebirth") || is_on("graphics_controls") ||

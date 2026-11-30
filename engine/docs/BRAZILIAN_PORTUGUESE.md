@@ -44,13 +44,13 @@ or restore game files they overwrote.
 - `engine/tests/test_sys_av_player.c`: the original nine-stream opening, explicit
   Portuguese tags, shorter/unknown layouts, other movies, other game languages,
   automatic start, video-stream preservation and invalid stream indices.
-- `launcher/windows/tests/LocalizationChecks`: the existing language values and the
+- `bbpc/tests/LocalizationChecks`: the existing language values and the
   added value `17`, the native label under different launcher languages, and the
   in-memory settings value. A focused run is available independently of catalog coverage:
 
 ```powershell
-dotnet run --project launcher/windows/tests/LocalizationChecks -- en --game-languages-only
-dotnet run --project launcher/windows/tests/LocalizationChecks -- pt-BR --game-languages-only
+dotnet run --project bbpc/tests/LocalizationChecks -- en --game-languages-only
+dotnet run --project bbpc/tests/LocalizationChecks -- pt-BR --game-languages-only
 ```
 
 ## Manual verification before release

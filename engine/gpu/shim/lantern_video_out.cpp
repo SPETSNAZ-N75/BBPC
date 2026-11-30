@@ -24,8 +24,6 @@
 #include "core/platform.h"
 #include "imgui/renderer/imgui_core.h"
 #include "lantern_frame_clock.h"
-#include "lantern_frame_gen_cap.h"
-#include "lantern_frame_gen_pacing.h"
 #include "lantern_frame_report.h"
 #include "lantern_meter.h"
 #include "lantern_pacing_stats.h"
@@ -146,11 +144,9 @@ private:
     void Flip(const FlipRequest& request) {
         LanternPacingStats::PresentTaken(request.queued);
         BbFreeze::NoteFlip();
-        presenter->NoteFlipQueued(1);
         const bool done_after_present = BbSettings::LowLatency();
         RunOnSwapThread([frame = request.frame, done_after_present, index = request.index, argument = request.argument,
                          from_gpu = request.from_gpu] {
-            presenter->NoteFlipQueued(-1);
             presenter->SetHDR(false);
             presenter->Present(frame);
             LanternPacingStats::Presented();
@@ -224,72 +220,6 @@ private:
         return limit;
     }
 
-    static u32 LimitWithFrameGeneration(u32 base) {
-        static const bool variable_timestep = [] {
-            const char* fps = std::getenv("BB_FPS");
-            return fps && std::string_view{fps} == "uncap";
-        }();
-        static int delivered = 0;
-        const auto& settings = BbSettings::Get();
-        if (!settings.frame_gen_active.load(std::memory_order_relaxed)) {
-            delivered = 0;
-            return base;
-        }
-        const int asked = std::clamp(settings.frame_gen_multiplier.load(std::memory_order_relaxed), 2,
-                                     BbSettings::FrameGenFramesMax + 1);
-        const bool dynamic = settings.frame_gen.load(std::memory_order_relaxed) == BbSettings::FrameGenDlss &&
-                             settings.frame_gen_dynamic.load(std::memory_order_relaxed) &&
-                             settings.dlss_fg_dynamic_supported.load(std::memory_order_relaxed) &&
-                             settings.frame_gen_frames.load(std::memory_order_relaxed) > 1;
-        delivered = LanternFrameGenCap::DeliveredMultiplier(
-            asked, dynamic, settings.frame_gen_game_fps.load(std::memory_order_relaxed),
-            settings.frame_gen_shown_fps.load(std::memory_order_relaxed), delivered);
-        const bool fsr3 = settings.frame_gen.load(std::memory_order_relaxed) == BbSettings::FrameGenFsr3;
-        const u32 refresh = Frontend::DisplayRefreshHz();
-        const u32 limit =
-            !variable_timestep
-                ? LanternFrameGenCap::FixedRateLimit(base, true, delivered, refresh)
-                : LanternFrameGenCap::Limit(
-                      base, true, delivered, refresh,
-                      LanternFrameGenPacing::CapToRefresh(settings.frame_gen_cap.load(std::memory_order_relaxed), fsr3));
-        if (fsr3) {
-            NoteFrameGenLimit(base, limit, delivered, refresh, settings.frame_gen_game_fps.load(std::memory_order_relaxed));
-        }
-        return limit;
-    }
-
-    static void NoteFrameGenLimit(u32 base, u32 limit, int delivered, u32 refresh, float game_fps) {
-        static unsigned logged = 0;
-        const unsigned notes = LanternFrameGenPacing::Notes(base, limit, delivered, refresh, game_fps);
-        BbSettings::Get().frame_gen_notes.store(notes, std::memory_order_relaxed);
-        const unsigned fresh = notes & ~logged;
-        if (!fresh) {
-            return;
-        }
-        logged |= fresh;
-        if (fresh & LanternFrameGenPacing::NoteHeld) {
-            std::printf("Frame generation: the %u FPS frame rate is above half the display's %u Hz: the game runs at "
-                        "%u FPS so every generated frame can be shown\n",
-                        base, refresh, limit);
-        }
-        if (fresh & LanternFrameGenPacing::NoteUneven) {
-            std::printf("Frame generation: %u game and %u generated frames a second do not divide the display's %u Hz "
-                        "evenly: some frames stay on screen longer (%u FPS, half the refresh, paces evenly)\n",
-                        limit, limit, refresh, refresh / 2);
-        }
-        if (fresh & LanternFrameGenPacing::NoteUnshowable) {
-            std::printf("Frame generation: the display's %u Hz cannot show every generated frame (game frame limit "
-                        "%u): some generated frames are never shown\n",
-                        refresh, limit);
-        }
-        if (fresh & LanternFrameGenPacing::NoteLowReal) {
-            std::printf("Frame generation: the game runs at %.0f FPS (limit %u): generated frames from under %u real "
-                        "frames a second look and feel worse\n",
-                        double(game_fps), limit, LanternFrameGenPacing::kLowRealFps);
-        }
-        std::fflush(stdout);
-    }
-
     static std::chrono::nanoseconds PeriodOf(u32 limit) {
         return limit ? std::chrono::nanoseconds(1000000000 / limit) : std::chrono::nanoseconds(0);
     }
@@ -322,10 +252,7 @@ private:
 
         const auto lock_to_display = [&] {
             std::optional<LanternPacing::VblankTime> vblank;
-            const bool frame_gen_active = BbSettings::Get().frame_gen_active.load(std::memory_order_relaxed);
-            const bool frame_gen_fsr3 =
-                BbSettings::Get().frame_gen.load(std::memory_order_relaxed) == BbSettings::FrameGenFsr3;
-            if (LanternFrameGenPacing::LockWanted(lock_allowed, limit, frame_gen_active, frame_gen_fsr3)) {
+            if (lock_allowed && limit != 0) {
                 vblank = LanternPacing::Vblank();
             }
             u32 refreshes = 0;
@@ -342,8 +269,8 @@ private:
                                 refreshes, refreshes == 1 ? "" : "es");
                 } else {
                     std::printf("VideoOut: flips keep their own clock (%s)\n",
-                                LanternFrameGenPacing::UnlockedReason(frame_gen_active, frame_gen_fsr3,
-                                                                      vblank.has_value()));
+                                vblank.has_value() ? "the frame rate is not a whole share of the display's refresh"
+                                                   : "no steady vblanks to lock to");
                 }
             }
             if (!refreshes) {
@@ -371,7 +298,7 @@ private:
         publish();
 
         while (!token.stop_requested()) {
-            const u32 wanted = LimitWithFrameGeneration(base_limit);
+            const u32 wanted = base_limit;
             if (wanted != limit) {
                 std::printf("VideoOut: frame limit %u FPS%s\n", wanted,
                             wanted != base_limit ? " (frame generation: the delivered multiplier's share of the frame "
@@ -423,7 +350,7 @@ private:
             timer.Start();
             const auto next_tick = std::chrono::steady_clock::now() + vblank_period;
             if (immediate) {
-                limit = LimitWithFrameGeneration(base_limit);
+                limit = base_limit;
                 Lantern::Meter::SetFlipCap(limit);
             }
             const auto period = PeriodOf(limit);

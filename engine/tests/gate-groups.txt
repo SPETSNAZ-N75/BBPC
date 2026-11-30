@@ -15,14 +15,10 @@ main-jobs-barrier: tests/test_main_jobs_barrier.cpp
 gx-stream-plan: tests/test_gx_stream_plan.cpp
 utf8-wide: tests/test_utf8_wide.cpp gpu/shim/engine/utf8_wide.h
 ui-composition: tests/test_ui_composition.cpp
-upscaler-skips: tests/test_upscaler_skips.cpp
-dlss-rules: tests/test_dlss_rules.cpp
 fog-scale: tests/test_fog_scale.cpp
 fps-box: tests/test_fps_box.cpp gpu/shim/engine/fps_box.h
 lamp-fog-lights: tests/test_lamp_fog_lights.cpp
-frame-gen-pacing: tests/test_frame_gen_pacing.cpp
 vblank-watch: tests/test_vblank_watch.cpp gpu/shim/lantern_vblank_watch.h
-fsr-framegen-rules: tests/test_fsr_framegen_rules.cpp
 gc-marks: tests/test_gc_marks.cpp
 motion-history: tests/test_motion_history.cpp
 p2p-split: tests/test_p2p_split.cpp gpu/bbnet/thd/p2p_split.h gpu/bbnet/thd/thd_net.cpp
@@ -46,7 +42,6 @@ draw-tokens: tests/test_draw_tokens.cpp
 const-census: tests/test_const_census.cpp
 ring-constants: tests/test_ring_constants.cpp
 batch: @always tests/test_batch.cpp gpu/shim/lantern_steps.cpp gpu/shim/lantern_switches.cpp gpu/shim/lantern_scrub.cpp
-frame-gen-cap: tests/test_frame_gen_cap.cpp
 present-policy: tests/test_present_policy.cpp
 pacing-stats: tests/test_pacing_stats.cpp gpu/shim/lantern_switches.cpp gpu/shim/lantern_scrub.cpp
 gx-sealed: tests/test_gx_sealed.cpp

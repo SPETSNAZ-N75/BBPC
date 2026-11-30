@@ -22,7 +22,6 @@
 #include "bbport_menu_i18n.h"
 #include "bbport_settings.h"
 #include "bbport_usage.h"
-#include "bbport_looks.h"
 #include "engine/cheats.h"
 #include "engine/fog_scale.h"
 #include "engine/fps_box.h"
@@ -38,7 +37,6 @@
 #include "imgui.h"
 #include "imgui_impl_vulkan.h"
 #include "video_core/renderer_vulkan/vk_instance.h"
-#include "video_core/renderer_vulkan/vk_optiscaler.h"
 #include "video_core/renderer_vulkan/vk_scheduler.h"
 
 #ifdef _WIN32
@@ -605,13 +603,13 @@ void AoQualityItem() {
     }
     Hint(BbSettings::MenuText(
         "Regular GTAO is unchanged and selected by default. High traces three visibility-bitmask "
-        "GTAO directions at the full internal render resolution (it follows DLSS/FSR scaling) and "
+        "GTAO directions at the full internal render resolution (it follows the render resolution) and "
         "applies a depth/normal-aware denoiser for sharper, more stable contact shadows. Higher GPU "
         "cost; GTAO must also be on. Both modes are computed fresh each frame from a fixed sampling "
         "pattern, so they stay stable in motion with no ghosting or trailing. Applied when the game "
         "restarts.",
         "Обычный GTAO не меняется и выбран по умолчанию. Высокое трассирует три направления "
-        "битмаск GTAO в полном внутреннем разрешении рендера (следует масштабированию DLSS/FSR) "
+        "битмаск GTAO в полном внутреннем разрешении рендера (следует разрешению рендера) "
         "и применяет фильтр шумоподавления с учётом глубины и нормалей для более чётких и "
         "стабильных контактных теней. Повышает нагрузку на GPU; GTAO должен быть включён. "
         "Оба режима рассчитываются заново каждый кадр по фиксированному шаблону выборки, "
@@ -663,21 +661,63 @@ void PictureSection() {
             moved |= Slider(label, value, lo, hi, format);
         }
     };
+    // The launcher's Picture card order: shadow distance, bloom, saturation, brightness,
+    // contrast, hue.
+    slider("Shadow distance", "Дальность теней", s.graphics_shadow_scale, 0.5f, 4.0f);
+    slider("Bloom", nullptr, s.graphics_bloom, 0.0f, 3.0f);
+    slider("Saturation", "Насыщенность", s.graphics_saturation, 0.0f, 3.0f);
     slider("Brightness", "Яркость", s.graphics_brightness, 0.0f, 3.0f);
     slider("Contrast", "Контраст", s.graphics_contrast, 0.8f, 1.2f, "%.3f");
-    slider("Saturation", "Насыщенность", s.graphics_saturation, 0.0f, 3.0f);
     slider("Hue", "Оттенок", s.graphics_hue, -180.0f, 180.0f, "%.0f");
     slider("Fog", "Туман", s.graphics_fog, 0.0f, 3.0f);
     if (const float fog = s.graphics_fog; BbEngine::FogScale::SnapToOne(fog) != fog) Store(s.graphics_fog, 1.0f, true);
-    slider("Bloom", nullptr, s.graphics_bloom, 0.0f, 3.0f);
     if (const char* label = Item("Vignette", "Виньетка")) {
         Checkbox(label, s.graphics_vignette);
         moved |= vignette != s.graphics_vignette;
     }
+    if (moved && !s.graphics_controls) {
+        Store(s.graphics_controls, true, true);
+    }
+    if (const char* label = Item("Game's own picture", "Как в игре")) {
+        if (ImGui::Button(label)) {
+            Store(s.graphics_brightness, 1.0f, true);
+            Store(s.graphics_contrast, 1.0f, true);
+            Store(s.graphics_saturation, 1.0f, true);
+            Store(s.graphics_hue, 0.0f, true);
+            Store(s.graphics_fog, 1.0f, true);
+            Store(s.graphics_bloom, 1.0f, true);
+            Store(s.graphics_vignette, true, true);
+            Store(s.graphics_ao_strength, 1.0f, true);
+            Store(s.graphics_shadow_scale, 1.0f, true);
+            Store(s.graphics_gi_strength, 6.0f, true);
+            Store(s.graphics_ssr_intensity, 1.0f, true);
+            Store(s.graphics_volumetric_intensity, 1.0f, true);
+            Store(s.graphics_point_fog_intensity, 1.0f, true);
+            Store(s.graphics_point_fog_glow_size, BbSettings::PointFogGlowSizeDefault, true);
+        }
+    }
+    ImGui::EndDisabled();
+}
+
+void LightingSection() {
+    auto& s = BbSettings::Get();
+    Section("Lighting", "Освещение");
+    const bool live = BbEngine::Graphics::Enabled();
+    if (!live && WholeSection() && Shown("Lighting", "Освещение")) {
+        ImGui::TextDisabled("%s", BbSettings::MenuText("Unavailable: the game's code differs from version 1.09.",
+                                                       "Недоступно: код игры отличается от версии 1.09."));
+    }
+    ImGui::BeginDisabled(!live);
+    bool moved = false;
+    const auto slider = [&](const char* english, const char* russian, std::atomic<float>& value, float lo,
+                            float hi, const char* format = "%.2f") {
+        if (const char* label = Item(english, russian)) {
+            moved |= Slider(label, value, lo, hi, format);
+        }
+    };
     slider("Ambient occlusion strength", "Сила затенения (AO)", s.graphics_ao_strength, 0.0f, 3.0f);
-    slider("Shadow distance", "Дальность теней", s.graphics_shadow_scale, 0.5f, 4.0f);
-    slider("Indirect lighting strength", "Сила непрямого освещения (GI)", s.graphics_gi_strength, 0.0f, 12.0f);
     slider("Reflection strength", "Сила отражений", s.graphics_ssr_intensity, 0.0f, 3.0f);
+    slider("Indirect lighting strength", "Сила непрямого освещения (GI)", s.graphics_gi_strength, 0.0f, 12.0f);
     slider("Volumetric sunlight strength", "Сила объёмного света", s.graphics_volumetric_intensity, 0.0f, 3.0f);
     slider("Lamp fog strength", "Сила тумана ламп", s.graphics_point_fog_intensity, 0.0f, 3.0f);
     if (const char* label = Item("Lamp fog falloff", "Спад тумана ламп")) {
@@ -715,46 +755,8 @@ void PictureSection() {
             AoQualityItem();
         }
     }
-    if (const char* heading = Item("Looks", "Образы")) {
-        ImGui::TextUnformatted(heading);
-        for (int look = 0; look < BbLooks::PresetCount; ++look) {
-            if (look != 0) {
-                ImGui::SameLine();
-            }
-            if (ImGui::Button(BbSettings::MenuText(BbLooks::PresetName(look), BbLooks::PresetNameRu(look)))) {
-                BbLooks::Apply(look);
-            }
-        }
-        if (BbLooks::HasPrevious()) {
-            if (ImGui::Button(BbSettings::MenuText("Back to my settings", "Вернуть мои настройки"))) {
-                BbLooks::GoBack();
-            }
-        }
-        if (BbLooks::NeedsRestart()) {
-            ImGui::TextDisabled("%s", BbSettings::MenuText("Part of this look applies when the game restarts.",
-                                                           "Часть образа применится после перезапуска игры."));
-        }
-    }
     if (moved && !s.graphics_controls) {
         Store(s.graphics_controls, true, true);
-    }
-    if (const char* label = Item("Game's own picture", "Как в игре")) {
-        if (ImGui::Button(label)) {
-            Store(s.graphics_brightness, 1.0f, true);
-            Store(s.graphics_contrast, 1.0f, true);
-            Store(s.graphics_saturation, 1.0f, true);
-            Store(s.graphics_hue, 0.0f, true);
-            Store(s.graphics_fog, 1.0f, true);
-            Store(s.graphics_bloom, 1.0f, true);
-            Store(s.graphics_vignette, true, true);
-            Store(s.graphics_ao_strength, 1.0f, true);
-            Store(s.graphics_shadow_scale, 1.0f, true);
-            Store(s.graphics_gi_strength, 6.0f, true);
-            Store(s.graphics_ssr_intensity, 1.0f, true);
-            Store(s.graphics_volumetric_intensity, 1.0f, true);
-            Store(s.graphics_point_fog_intensity, 1.0f, true);
-            Store(s.graphics_point_fog_glow_size, BbSettings::PointFogGlowSizeDefault, true);
-        }
     }
     ImGui::EndDisabled();
 }
@@ -839,10 +841,10 @@ void OutputSection() {
             Hint(BbSettings::MenuText(
                 "The final frame and UI size changes at the next frame boundary. "
                 "The preset sets the scene size relative to the output: 4K Performance = 1920x1080. "
-                "Changing the size resets FSR history and may cause a brief pause.",
+                "Changing the size re-creates the frame targets and may cause a brief pause.",
                 "Размер готового кадра и интерфейса меняется на границе следующего кадра. "
                 "Пресет задаёт размер сцены относительно вывода: 4K Performance = 1920x1080. "
-                "Смена размера сбрасывает историю FSR и может вызвать короткую паузу."));
+                "Смена размера пересоздаёт кадровые цели и может вызвать короткую паузу."));
         }
     }
     if (const char* label = Item("Live resolution changes", "Смена разрешения на лету")) {
@@ -1404,8 +1406,9 @@ void DrawTab(int tab) {
         break;
     case TabPicture:
         PictureSection();
-        EffectsSection();
         CameraSection();
+        EffectsSection();
+        LightingSection();
         break;
     case TabGameplay:
         CheatsSection();
@@ -1432,7 +1435,9 @@ int pending_tab = -1;
 void Menu() {
     auto& s = BbSettings::Get();
     const ImGuiViewport* viewport = ImGui::GetMainViewport();
-    ImVec2 pos(viewport->WorkPos.x + 40.0f * base_scale, viewport->WorkPos.y + 40.0f * base_scale);
+    // First open (no saved position): the window's top-left corner sits exactly at the work
+    // area's origin, like ConfigTool's own window. A dragged position still wins and restores.
+    ImVec2 pos(viewport->WorkPos.x, viewport->WorkPos.y);
     if (s.menu_x >= 0.0f && s.menu_y >= 0.0f) {
         const float margin = 80.0f * base_scale;
         pos.x = viewport->WorkPos.x +
@@ -1550,11 +1555,6 @@ void Menu() {
     for (int e = 0; e < BbSettings::EffectCount; ++e) {
         restart |= BbSettings::EffectChangeNeedsRestart(e, s.effects[e], s.startup_effects[e]);
     }
-    restart |= Vulkan::OptiScaler::Detect().loaded &&
-               (s.optiscaler_compat != s.startup_optiscaler.compat ||
-                s.optiscaler_ngx_lock != s.startup_optiscaler.ngx_lock ||
-                s.optiscaler_clean_thread != s.startup_optiscaler.clean_thread ||
-                s.optiscaler_sync_submit != s.startup_optiscaler.sync_submit);
     if (restart) {
         ImGui::TextColored(ImVec4(1.0f, 0.75f, 0.3f, 1.0f), "%s",
                            BbSettings::MenuText("Changes apply after restarting the game",
@@ -1969,7 +1969,7 @@ constexpr float kOrnamentArm = 64.0f / 153.0f, kOrnamentScroll = 43.0f / 153.0f;
 ImTextureData* GaugeTexture() {
     static ImTextureData* texture = nullptr;
     if (texture) return texture;
-    BbHudGauge::Start(base_scale >= 1.4f);
+    BbHudGauge::Start();
     const BbHudGauge::Art* art = BbHudGauge::Ready();
     if (!art) return nullptr;
     texture = IM_NEW(ImTextureData)();
@@ -2344,6 +2344,75 @@ static OverlayKeys MenuKeys() {
     return keys;
 }
 
+// The menu's palette, matched to the ConfigTool launcher: a semi-transparent black window,
+// white category/tab and section text, light grey for the things the player can change, dark
+// grey for what is disabled or unavailable, and sharp corners everywhere.
+// Called once from Init, before any frame; ScaleAllSizes() runs later per frame and must not
+// run before this (it scales sizes, not colors, and rounding stays 0 through scaling).
+void ApplyBbpcTheme() {
+    ImGui::StyleColorsDark();
+    ImGuiStyle& style = ImGui::GetStyle();
+
+    constexpr ImVec4 window_bg{0.0f, 0.0f, 0.0f, 0.78f};      // the game shows through the menu
+    constexpr ImVec4 popup_bg{0.0f, 0.0f, 0.0f, 0.85f};       // drop-downs read over anything
+    constexpr ImVec4 text{0.82f, 0.82f, 0.82f, 1.0f};         // light grey: interactable rows
+    constexpr ImVec4 text_disabled{0.45f, 0.45f, 0.45f, 1.0f}; // dark grey: disabled rows
+    constexpr ImVec4 white{1.0f, 1.0f, 1.0f, 1.0f};           // categories (tabs, section titles)
+
+    style.Colors[ImGuiCol_Text] = text;
+    style.Colors[ImGuiCol_TextDisabled] = text_disabled;
+    style.Colors[ImGuiCol_WindowBg] = window_bg;
+    style.Colors[ImGuiCol_ChildBg] = window_bg;
+    style.Colors[ImGuiCol_PopupBg] = popup_bg;
+    style.Colors[ImGuiCol_Border] = ImVec4(1.0f, 1.0f, 1.0f, 0.10f);
+    style.Colors[ImGuiCol_Separator] = ImVec4(1.0f, 1.0f, 1.0f, 0.10f);
+
+    style.Colors[ImGuiCol_FrameBg] = ImVec4(1.0f, 1.0f, 1.0f, 0.06f);       // slider/checkbox track
+    style.Colors[ImGuiCol_FrameBgHovered] = ImVec4(1.0f, 1.0f, 1.0f, 0.12f);
+    style.Colors[ImGuiCol_FrameBgActive] = ImVec4(1.0f, 1.0f, 1.0f, 0.18f);
+    style.Colors[ImGuiCol_CheckMark] = text;
+    style.Colors[ImGuiCol_SliderGrab] = text;
+    style.Colors[ImGuiCol_SliderGrabActive] = white;
+
+    style.Colors[ImGuiCol_TitleBg] = window_bg;
+    style.Colors[ImGuiCol_TitleBgActive] = ImVec4(0.0f, 0.0f, 0.0f, 0.85f);
+    style.Colors[ImGuiCol_TitleBgCollapsed] = ImVec4(0.0f, 0.0f, 0.0f, 0.55f);
+
+    style.Colors[ImGuiCol_Tab] = ImVec4(0.0f, 0.0f, 0.0f, 0.55f);           // unselected category
+    style.Colors[ImGuiCol_TabHovered] = ImVec4(1.0f, 1.0f, 1.0f, 0.08f);
+    style.Colors[ImGuiCol_TabSelected] = ImVec4(0.0f, 0.0f, 0.0f, 0.85f);   // selected: the white label
+    style.Colors[ImGuiCol_TabSelectedOverline] = white;                     // over it reads
+    style.Colors[ImGuiCol_TabDimmed] = ImVec4(0.0f, 0.0f, 0.0f, 0.55f);
+    style.Colors[ImGuiCol_TabDimmedSelected] = ImVec4(0.0f, 0.0f, 0.0f, 0.70f);
+    style.Colors[ImGuiCol_TabDimmedSelectedOverline] = ImVec4(1.0f, 1.0f, 1.0f, 0.40f);
+
+    style.Colors[ImGuiCol_ScrollbarBg] = ImVec4(0.0f, 0.0f, 0.0f, 0.35f);
+    style.Colors[ImGuiCol_ScrollbarGrab] = ImVec4(0.82f, 0.82f, 0.82f, 0.60f);
+    style.Colors[ImGuiCol_ScrollbarGrabHovered] = ImVec4(0.82f, 0.82f, 0.82f, 0.85f);
+    style.Colors[ImGuiCol_ScrollbarGrabActive] = white;
+
+    style.Colors[ImGuiCol_Header] = ImVec4(1.0f, 1.0f, 1.0f, 0.06f);        // combo drop-down rows
+    style.Colors[ImGuiCol_HeaderHovered] = ImVec4(1.0f, 1.0f, 1.0f, 0.10f);
+    style.Colors[ImGuiCol_HeaderActive] = ImVec4(1.0f, 1.0f, 1.0f, 0.14f);
+    style.Colors[ImGuiCol_TextSelectedBg] = ImVec4(1.0f, 1.0f, 1.0f, 0.20f);
+    style.Colors[ImGuiCol_NavHighlight] = ImVec4(1.0f, 1.0f, 1.0f, 0.60f);  // gamepad/keyboard focus
+    style.Colors[ImGuiCol_ModalWindowDimBg] = ImVec4(0.0f, 0.0f, 0.0f, 0.55f);
+
+    // ConfigTool uses square panels and controls: no rounded corners anywhere.
+    style.WindowRounding = 0.0f;
+    style.ChildRounding = 0.0f;
+    style.PopupRounding = 0.0f;
+    style.FrameRounding = 0.0f;
+    style.ScrollbarRounding = 0.0f;
+    style.GrabRounding = 0.0f;
+    style.ImageRounding = 0.0f;
+    style.TabRounding = 0.0f;
+
+    // BeginDisabled() dims widgets by this multiplier on top of the palette; 0.70 keeps a
+    // disabled slider readable while clearly darker than an enabled one.
+    style.DisabledAlpha = 0.70f;
+}
+
 void Init(const Vulkan::Instance& instance, vk::Format format, u32 image_count) {
     BbRoom::SetWarpRequests(BbSettings::Get().coop_warp_requests);
     BbRoom::SetOpenRoom(BbSettings::Get().coop_open_room);
@@ -2360,12 +2429,8 @@ void Init(const Vulkan::Instance& instance, vk::Format format, u32 image_count) 
     io.BackendFlags |= ImGuiBackendFlags_HasGamepad;
     io.BackendPlatformName = "lantern";
 
-    ImGui::StyleColorsDark();
+    ApplyBbpcTheme();
     ImGuiStyle& style = ImGui::GetStyle();
-    style.WindowRounding = 6.0f;
-    style.FrameRounding = 4.0f;
-    style.GrabRounding = 4.0f;
-    style.Colors[ImGuiCol_WindowBg].w = 0.92f;
 
     ImFontConfig font_config;
     font_config.FontDataOwnedByAtlas = false;

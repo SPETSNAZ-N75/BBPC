@@ -20,7 +20,6 @@ namespace Vulkan {
 
 class Instance;
 class Scheduler;
-class FsrFrameGen;
 
 class Swapchain : private PresentPolicy::SwapchainProbe {
 public:
@@ -141,13 +140,7 @@ public:
         return pacing_mode.load(std::memory_order_relaxed);
     }
 
-    FsrFrameGen* GetFsrFrameGen() const {
-        return fsr_fg.get();
-    }
 
-    bool UsesFsrFrameGen() const {
-        return fsr_fg_swapchain.load(std::memory_order_acquire);
-    }
 
 private:
     [[nodiscard]] PresentPolicy::SurfaceResult AcquireImage(u64 timeout_ns, u32& index) override;
@@ -224,8 +217,6 @@ private:
     bool hdr_unavailable_logged = false;
     bool full_screen_exclusive = false; ///< VK_EXT_full_screen_exclusive: DISALLOWED chained
     PresentPolicy::State policy;
-    std::unique_ptr<FsrFrameGen> fsr_fg;
-    std::atomic<bool> fsr_fg_swapchain{false};
     std::atomic<PresentPolicy::PresentMode> pacing_mode{PresentPolicy::PresentMode::Unknown};
     vk::Result last_acquire_result = vk::Result::eSuccess;
     float hdr_max_nits = 0.0f, hdr_content_nits = 0.0f,

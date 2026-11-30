@@ -10,7 +10,7 @@ dist/
 .vs/
 .idea/
 .avalonia-build-tasks/
-launcher/windows/install.txt
+bbpc/install.txt
 # Player data of a source checkout (the Linux package keeps these beside its launcher)
 /BBPC.ini
 /BBPC.ini.bak

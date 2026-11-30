@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// bbport: camera motion vectors for temporal upscaling (docs/upscaler.md). The scene constants
+// bbport: camera motion vectors for temporal upscaling (docs/hdr-scene-path.md). The scene constants
 // give the camera of each frame; the previous one is kept here. BB_DEBUG_MOTION=1 blends the
 // motion vectors as colors into the frame before it is copied to the display.
 
@@ -83,7 +83,7 @@ public:
     [[nodiscard]] std::array<std::array<float, 4>, 3> TaaDepthParameters() const noexcept;
     /// bbport: this frame's camera and the previous one, as the motion pass uses them (3x4 rows,
     /// world to view and back; projection x/y/z scale and z offset, the x/y scales signed by the
-    /// G-buffer viewport: ndc +y down). DLSS Frame Generation's constants (vk_streamline.cpp).
+    /// G-buffer viewport: ndc +y down). Shared with shadows/SSGI/SSR (vk_rasterizer.cpp).
     struct Matrices {
         std::array<float, 12> view{}, inv_view{}, prev_view{};
         std::array<float, 4> proj{}, prev_proj{};
@@ -134,7 +134,7 @@ private:
     VideoCore::TextureCache& texture_cache;
     Runtime& runtime;
     bool debug_overlay = false;
-    bool for_upscaler = false;
+    bool for_upscaler = true; // always: shadows/SSGI/SSR read the motion vectors
     vk::UniqueDescriptorSetLayout motion_desc_layout;
     vk::UniquePipelineLayout motion_pipeline_layout;
     vk::UniquePipeline motion_pipeline;

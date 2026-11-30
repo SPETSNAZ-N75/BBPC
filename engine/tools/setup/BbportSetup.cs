@@ -4,7 +4,7 @@
 //
 // One window: the game folder and the settings, then Install / Update, which installs MSYS2
 // (to C:\msys64, or BB_MSYS2) and the packages README "Windows" lists, gets the sources and their
-// submodules, optionally downloads the DLSS and FSR 4 models, builds out\bb-probe.exe, and writes
+// submodules, builds out\bb-probe.exe, and writes
 // bbport.ini, out\game_dir.txt, Bloodborne.cmd (the launcher: frame rate, game language, present
 // mode) and the shortcuts. Run again to change settings: Save settings writes them without
 // building.
@@ -56,7 +56,7 @@ class Options {
     public string RepoUrl, Branch;
     public Dictionary<string, string> Ini = new Dictionary<string, string>();
     public Dictionary<string, string> Env = new Dictionary<string, string>();
-    public bool DlssModel, Fsr4Models, DesktopLink, StartMenuLink;
+    public bool DesktopLink, StartMenuLink;
 }
 
 class SetupForm : Form {
@@ -101,14 +101,13 @@ class SetupForm : Form {
         new[] { "skip_intro", "Skip intro videos at startup", "0" } };
 
     readonly float scale;
-    readonly bool nvidia;
     string root;
     bool checkout; // root holds the sources (setup.bat in a clone)
 
     TextBox rootBox, gameBox, repoBox, branchBox, logBox;
     Label gameStatus, rootStatus, statusLabel;
-    ComboBox resolution, frameRate, upscaler, preset, live, modelLod, language, presentMode;
-    CheckBox fullscreen, showFps, sharpen, dlssModel, fsr4Models, desktopLink, startMenuLink;
+    ComboBox resolution, frameRate, preset, live, modelLod, language, presentMode;
+    CheckBox fullscreen, showFps, sharpen, desktopLink, startMenuLink;
     readonly List<KeyValuePair<string, CheckBox>> effects = new List<KeyValuePair<string, CheckBox>>();
     Button installButton, saveButton, playButton;
     TabControl tabs;
@@ -122,7 +121,6 @@ class SetupForm : Form {
 
     public SetupForm(string rootArgument) {
         using (Graphics g = CreateGraphics()) scale = g.DpiX / 96f;
-        nvidia = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\NVIDIA Corporation\Global\NGXCore") != null;
         root = FindRoot(rootArgument);
         checkout = root != null && File.Exists(Path.Combine(root, "build.sh"));
         if (root == null) root = @"C:\bbport";
@@ -205,17 +203,12 @@ class SetupForm : Form {
 
         // Image quality.
         var image = Group("Image quality", 2);
-        var upscalers = new List<Choice> { new Choice("FSR 3.1", "fsr3"), new Choice("FSR 4 (INT8 model)", "fsr4"),
-                                           new Choice("TAA (native anti-aliasing)", "taa"), new Choice("Off", "off") };
-        if (nvidia) upscalers.Insert(0, new Choice("DLSS (NVIDIA RTX)", "dlss"));
-        upscaler = Combo(image, "Upscaler", upscalers.ToArray());
-        upscaler.SelectedIndexChanged += delegate { OnUpscaler(); };
         preset = Combo(image, "Quality preset", Presets);
         live = Combo(image, "Live resolution changes", LiveModes);
         modelLod = Combo(image, "Model detail", ModelDetail);
         sharpen = Check("Sharpening (RCAS)");
         AddSpan(image, sharpen);
-        AddSpan(image, Note("Presets below Native AA render the scene at a lower resolution and upscale it. " +
+        AddSpan(image, Note("Presets below Native AA render the scene at a lower resolution. " +
                             "\"Live resolution changes\" Off is fastest: preset and resolution changes then need a restart."));
         column.Controls.Add(image.Parent);
 
@@ -235,13 +228,8 @@ class SetupForm : Form {
         // Game language and extras.
         var extras = Group("Language and extras", 2);
         language = Combo(extras, "Game language", Languages);
-        dlssModel = Check("Download NVIDIA's DLSS model (needed for DLSS)");
-        dlssModel.Enabled = nvidia;
-        fsr4Models = Check("Download the FSR 4 models (needed for FSR 4, ~300 MB)");
         desktopLink = Check("Desktop shortcut");
         startMenuLink = Check("Start menu shortcut");
-        AddSpan(extras, dlssModel);
-        AddSpan(extras, fsr4Models);
         AddSpan(extras, Flow(desktopLink, startMenuLink));
         column.Controls.Add(extras.Parent);
 
@@ -344,13 +332,6 @@ class SetupForm : Form {
         return combo.SelectedItem == null ? "" : ((Choice)combo.SelectedItem).Value;
     }
 
-    void OnUpscaler() {
-        string u = Value(upscaler);
-        preset.Enabled = u != "off" && u != "taa";
-        if (u == "dlss" && !File.Exists(Path.Combine(rootBox.Text, @"out\nvngx_dlss.dll"))) dlssModel.Checked = true;
-        if (u == "fsr4" && !Directory.Exists(Path.Combine(rootBox.Text, "fsr4_shaders"))) fsr4Models.Checked = true;
-    }
-
     // ---- the game folder ---------------------------------------------------------------------
 
     bool CheckGame() {
@@ -439,8 +420,6 @@ class SetupForm : Form {
         SelectValue(presentMode, env_or("BB_PRESENT_MODE", ""));
         fullscreen.Checked = ini_or("fullscreen", "1") == "1";
         showFps.Checked = ini_or("show_fps", "0") == "1";
-        SelectValue(upscaler, ini_or("upscaler", "fsr3"));
-        if (upscaler.SelectedIndex < 0) SelectValue(upscaler, "fsr3");
         SelectValue(preset, ini_or("preset", "0"));
         SelectValue(live, ini_or("live_resolution", "0"));
         SelectValue(modelLod, ini_or("model_lod", "0"));
@@ -455,7 +434,6 @@ class SetupForm : Form {
         if (File.Exists(remembered)) gameBox.Text = File.ReadAllText(remembered).Trim();
         desktopLink.Checked = true;
         startMenuLink.Checked = true;
-        OnUpscaler();
         CheckGame();
     }
 
@@ -470,9 +448,7 @@ class SetupForm : Form {
         var o = new Options {
             Root = rootBox.Text.Trim().Trim('"'), Game = gameBox.Text.Trim().Trim('"'), Msys = MsysRoot(),
             RepoUrl = repoBox != null ? repoBox.Text.Trim() : null, Branch = branchBox != null ? branchBox.Text.Trim() : null,
-            DlssModel = dlssModel.Enabled && dlssModel.Checked, Fsr4Models = fsr4Models.Checked,
             DesktopLink = desktopLink.Checked, StartMenuLink = startMenuLink.Checked };
-        o.Ini["upscaler"] = Value(upscaler);
         o.Ini["preset"] = Value(preset);
         o.Ini["sharpen"] = sharpen.Checked ? "1" : "0";
         o.Ini["show_fps"] = showFps.Checked ? "1" : "0";
@@ -623,9 +599,6 @@ class SetupForm : Form {
             Step(++step, steps, "Sources");
             EnsureSources(o);
             Step(++step, steps, "Models");
-            if (o.DlssModel) Must(Bash(o, "bash tools/fetch_dlss.sh"), "downloading the DLSS model");
-            if (o.Fsr4Models) Must(Bash(o, "bash tools/fetch_fsr4_assets.sh"), "downloading the FSR 4 models");
-            if (!o.DlssModel && !o.Fsr4Models) Log("(none selected)");
             Step(++step, steps, "Building bbport (several minutes the first time)");
             Must(Bash(o, "bash build.sh"), "building bbport (log above; out/gpu-build.log has the GPU library's)");
             Step(++step, steps, "Settings and shortcuts");

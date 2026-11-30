@@ -7,7 +7,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "bbport_settings.h"
 #include "bbport_menu_i18n.h"
-#include "dlss_rules.h"
 #include "input/ini_bindings.h"
 
 #include <algorithm>
@@ -139,8 +138,6 @@ void Set(Values& v, const std::string& key, const std::string& value) {
         v.show_fps_rate = i != 0;
     } else if (key == "show_fps_frame_time") {
         v.show_fps_frame_time = i != 0;
-    } else if (key == "show_fps_upscaler") {
-        v.show_fps_upscaler = i != 0;
     } else if (key == "show_fps_cpu") {
         v.show_fps_cpu = i != 0;
     } else if (key == "show_fps_gpu") {
@@ -173,22 +170,6 @@ void Set(Values& v, const std::string& key, const std::string& value) {
             v.menu_x = x;
             v.menu_y = y;
         }
-    } else if (key == "dlss_preset") {
-        v.dlss_preset = DlssPresetFromText(value.c_str());
-    } else if (key == "dlss_mip_bias") {
-        v.dlss_mip_bias = i != 0;
-    } else if (key == "optiscaler_compat") {
-        v.optiscaler_compat = i != 0;
-    } else if (key == "optiscaler_ngx_lock") {
-        v.optiscaler_ngx_lock = i != 0;
-    } else if (key == "optiscaler_clean_thread") {
-        v.optiscaler_clean_thread = i != 0;
-    } else if (key == "optiscaler_sync_submit") {
-        v.optiscaler_sync_submit = value == "1" ? OptiSubmitOn : value == "0" ? OptiSubmitOff : OptiSubmitAuto;
-    } else if (key == "fsr4_auto_exposure") {
-        v.fsr4_auto_exposure = i != 0;
-    } else if (key == "fsr4_invert_jitter") {
-        v.fsr4_invert_jitter = i != 0;
     } else if (key == "widescreen") {
         v.widescreen=i!=0;
     } else if (key == "pc_controls") {
@@ -959,21 +940,7 @@ void Load() {
     v.startup_resolution_scale = v.resolution_scale;
     v.startup_live_resolution = v.live_resolution;
     v.startup_hdr = v.hdr;
-    v.startup_optiscaler = {v.optiscaler_compat, v.optiscaler_ngx_lock, v.optiscaler_clean_thread,
-                            v.optiscaler_sync_submit};
     LoadBaseline(file);
-}
-
-void ConfigureUpscalerSupport(bool fsr4, bool fsr411, bool dlss, bool fsr_sdk, bool fsr4_to_sdk,
-                              bool xess) {
-    auto& v = Get();
-    (void)fsr4;
-    (void)fsr411;
-    (void)dlss;
-    (void)fsr_sdk;
-    (void)fsr4_to_sdk;
-    (void)xess;
-    v.upscaler = UpscalerOff;
 }
 
 bool FixedRenderSession() {
@@ -1041,11 +1008,6 @@ KeyList CurrentKeys() {
     put("fps_text_opacity", fixed(v.fps_text_opacity, 2));
     put("fps_border", flag(v.fps_border));
     put("hide_cursor", flag(v.hide_cursor));
-    put("optiscaler_compat", flag(v.optiscaler_compat));
-    put("optiscaler_ngx_lock", flag(v.optiscaler_ngx_lock));
-    put("optiscaler_clean_thread", flag(v.optiscaler_clean_thread));
-    put("optiscaler_sync_submit", v.optiscaler_sync_submit == OptiSubmitAuto ? std::string("auto")
-                                                                            : flag(v.optiscaler_sync_submit != 0));
     for (int e = 0; e < EffectCount; ++e) {
         put(Effects[e].key, flag(v.effects[e]));
     }
@@ -1201,52 +1163,7 @@ int ModelPreset(int preset) {
     return nearest;
 }
 
-bool DlssPresetValid(int preset) {
-    return BbDlss::Offered(preset);
-}
-
-int DlssPresetFromText(const char* text) {
-    if (!text || std::strcmp(text, "default") == 0) {
-        return DlssPresetDefault;
-    }
-    if (std::strcmp(text, "auto") == 0) {
-        return DlssPresetAuto;
-    }
-    const char letter = char(std::tolower(static_cast<unsigned char>(text[0])));
-    if (letter >= 'a' && letter <= 'z' && text[1] == '\0') {
-        const int preset = letter - 'a' + 1;
-        if (BbDlss::Deprecated(preset)) {
-            std::printf("Settings: DLSS preset '%s' is deprecated by NVIDIA; auto\n", text);
-            return BbDlss::FromSaved(preset);
-        }
-        if (!DlssPresetValid(preset)) {
-            std::printf("Settings: DLSS preset '%s' is not in NVIDIA's DLSS 310.9 (J, K, L, M); k\n", text);
-            return DlssPresetK;
-        }
-        return preset;
-    }
-    std::printf("Settings: unknown dlss_preset '%s' (expected default or a letter); k\n", text);
-    return DlssPresetK;
-}
-
-const char* DlssPresetText(int preset) {
-    static constexpr const char* letters[DlssPresetMax] = {"a", "b", "c", "d", "e", "f", "g", "h", "i",
-                                                           "j", "k", "l", "m", "n", "o", "p", "q", "r",
-                                                           "s", "t", "u", "v", "w", "x", "y", "z"};
-    if (preset == DlssPresetAuto) {
-        return "auto";
-    }
-    return preset >= 1 && preset <= DlssPresetMax ? letters[preset - 1] : "default";
-}
-
-const char* UpscalerName(int upscaler) {
-    static constexpr const char* names[UpscalerCount] = {"off", "fsr3", "fsr4", "fsr411", "taa",
-                                                                  "dlss", "fsr", "xess"};
-    return names[std::clamp(upscaler, 0, UpscalerCount - 1)];
-}
-
-}
-
 extern "C" void bbport_settings_flush_for_exit(void) {
     BbSettings::FlushForExit();
+}
 }

@@ -5,7 +5,7 @@
 #
 #   packaging/linux/build.sh <version> [package-template folder] [launcher folder]
 #
-# The package holds: the launcher ("BBPC-Config", the Avalonia launcher
+# The package holds: the launcher ("ConfigTool", the Avalonia launcher
 # published for linux-x64, when its folder is given) and "BBPC", its windowless start with the
 # same settings, lantern.sh (starts the game from a terminal),
 # BBPC.ini (shipped settings, also kept as engine/BBPC.default.ini), and engine/ with run.sh,
@@ -30,7 +30,7 @@ bin=$root/engine/out
 rm -rf out/package
 mkdir -p "$bin/gpu"
 install -m755 out/bb-probe out/bb-gpu-capabilities out/bb-isa-scan packaging/linux/bb-start "$bin/"
-for tool in bb-engine-assets bb-ui-4k bb-shader-lab; do
+for tool in bb-engine-assets bb-shader-lab; do
     [[ ! -f out/$tool ]] || install -m755 "out/$tool" "$bin/"
 done
 install -m755 out/gpu/libbbgpu.so "$bin/gpu/"
@@ -43,14 +43,9 @@ patchelf --set-rpath '$ORIGIN' "$bin/gpu/libbbgpu.so"
 patchelf --set-rpath '$ORIGIN/gpu' "$bin/bb-gpu-capabilities"
 strip --strip-debug "$bin/gpu/libbbgpu.so" "$bin/gpu/libSDL3.so.0"
 cp out/gpu-cache.id out/gpu-cache.legacy.id gpu-cache.accepted.id "$bin/" 2>/dev/null || true
-# NVIDIA's DLSS runtime (DLSS SDK license, tools/fetch_dlss.sh) beside bb-probe, where the engine
-# looks for it, as the Windows package has nvngx_dlss.dll. Kept in out/ once downloaded.
-bash tools/fetch_dlss.sh out
-install -m644 out/libnvidia-ngx-dlss.so.* out/LICENSE-DLSS-SDK.txt "$bin/"
-
 cp run.sh "$root/engine/"
 cp -r scripts patches data licenses "$root/engine/"
-for item in fsr4_shaders shader-catalog gamecontrollerdb.txt lamp2lamp.bin lamp2lamp-bosses.bin debug-font; do
+for item in shader-catalog gamecontrollerdb.txt lamp2lamp.bin lamp2lamp-bosses.bin debug-font; do
     [[ ! -e $template/engine/$item ]] || cp -r "$template/engine/$item" "$root/engine/"
 done
 settings=$template/BBPC.ini
@@ -68,14 +63,14 @@ find "$root" -name __pycache__ -prune -exec rm -rf {} +
 find "$root" -type d -exec chmod 755 {} +
 find "$root" -type f -exec chmod 644 {} +
 chmod 755 "$root/lantern.sh" "$root/engine/run.sh" "$bin"/bb-* "$bin"/gpu/*.so* "$root"/engine/scripts/*.py
-[[ ! -f "$root/BBPC-Config" ]] || chmod 755 "$root/BBPC-Config"
+[[ ! -f "$root/ConfigTool" ]] || chmod 755 "$root/ConfigTool"
 [[ ! -f "$root/BBPC" ]] || chmod 755 "$root/BBPC"
 # Files checked out on Windows: the scripts need Unix line ends.
 find "$root" -type f \( -name '*.sh' -o -name '*.py' -o -name '*.ini' -o -name '*.txt' -o -name '*.json' \
     -o -name bb-start \) -exec sed -i 's/\r$//' {} +
 # The engine id is the Windows launcher's (Updater.EngineId), as build.ps1 writes it; BB_ENGINE_ID
 # when the launcher's source is not beside the engine.
-engine_id=${BB_ENGINE_ID:-$(sed -n 's/.*EngineId = "\([^"]*\)".*/\1/p' "$engine/../launcher/windows/Core/Updater.cs" 2>/dev/null || true)}
+engine_id=${BB_ENGINE_ID:-$(sed -n 's/.*EngineId = "\([^"]*\)".*/\1/p' "$engine/../bbpc/Core/Updater.cs" 2>/dev/null || true)}
 printf '{ "version": "%s", "engine": "%s", "platform": "linux-x64" }\n' "$version" "${engine_id:-unknown}" \
     > "$root/package.json"
 

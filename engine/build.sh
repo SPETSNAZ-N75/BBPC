@@ -96,18 +96,10 @@ if [[ -z $pgo ]]; then
         pgo=off
     fi
 fi
-# Submodules (git clone --recursive, or: git submodule update --init) and this port's changes
-# to FSR-Vulkan (gpu/patches/fsr-vulkan), applied to its working tree once.
-if [[ ! -f gpu/third_party/fsr-vulkan/CMakeLists.txt || ! -f gpu/third_party/imgui/imgui.h ]]; then
+# Submodules (git clone --recursive, or: git submodule update --init). The FSR-Vulkan
+# third-party tree was removed with the upscaler stack; imgui remains one.
+if [[ ! -f gpu/third_party/imgui/imgui.h ]]; then
     git submodule update --init --recursive
-fi
-# A plain source copy (no submodule checkout) already has them applied.
-if [[ -e gpu/third_party/fsr-vulkan/.git ]]; then
-    for patch in gpu/patches/fsr-vulkan/*.patch; do
-        if ! git -C gpu/third_party/fsr-vulkan apply --reverse --check "$PWD/$patch" 2>/dev/null; then
-            git -C gpu/third_party/fsr-vulkan apply "$PWD/$patch"
-        fi
-    done
 fi
 # Line tables only (not full debug info): crash offsets still resolve to function and
 # file:line with llvm-symbolizer, and compiling and linking take much less time.
@@ -140,7 +132,9 @@ fi
 gpu_config+=("-DCMAKE_C_COMPILER_LAUNCHER=$launcher" "-DCMAKE_CXX_COMPILER_LAUNCHER=$launcher")
 # Configured once per set of options (ninja itself reruns CMake when a CMakeLists.txt changes).
 if [[ ! -f out/gpu/build.ninja || $(cat out/gpu/bb-configure.txt 2>/dev/null) != "${gpu_config[*]}" ]]; then
-    cmake -S gpu -B out/gpu "${gpu_config[@]}" >/dev/null
+    # -Wno-author: the vendored sirit sets CMAKE_WARN_DEPRECATED, which modern CMake ignores
+    # (CMP0218) and reports as an author warning at every configure.
+    cmake -S gpu -B out/gpu "${gpu_config[@]}" -Wno-author >/dev/null
     printf '%s' "${gpu_config[*]}" > out/gpu/bb-configure.txt
 fi
 if build_commit=$(git rev-parse --short=10 HEAD 2>/dev/null); then
@@ -212,11 +206,11 @@ switch_table_census src start gpu tools || exit 1
 # A failed GPU build must stop here: an older libbbgpu.so would otherwise be used silently.
 lab_target=
 if [[ ${BB_SHADER_LAB:-} == 1 || ! -f out/gpu/bb-shader-lab.exe && ! -f out/gpu/bb-shader-lab ]]; then lab_target=bb-shader-lab; fi
-if ! ninja -C out/gpu ${BB_JOBS:+-j "$BB_JOBS"} bbgpu bb-engine-assets bb-ui-4k $lab_target > out/gpu-build.log 2>&1; then
+if ! ninja -C out/gpu ${BB_JOBS:+-j "$BB_JOBS"} bbgpu bb-engine-assets $lab_target > out/gpu-build.log 2>&1; then
     grep -v '^\[' out/gpu-build.log | tail -40 >&2
     echo 'GPU library build failed (full log: out/gpu-build.log)' >&2; exit 1
 fi
-cp -f out/gpu/bb-engine-assets* out/gpu/bb-ui-4k* out/
+cp -f out/gpu/bb-engine-assets* out/
 gpu_library=out/gpu/libbbgpu.so
 [[ -n $windows ]] && gpu_library=out/gpu/libbbgpu.a
 emulated_tls_gate "$gpu_library" || exit 1
@@ -346,7 +340,7 @@ fi
 # (notably libc++.dll, which bb-probe.exe needs through the statically linked GPU library).
 if [[ -n $windows ]]; then
     for executable in out/bb-isa-scan.exe out/bb-probe.exe out/bb-gpu-capabilities.exe \
-                      out/bb-engine-assets.exe out/bb-ui-4k.exe out/bb-shader-lab.exe; do
+                      out/bb-engine-assets.exe out/bb-shader-lab.exe; do
         [[ -f $executable ]] || continue
         while IFS= read -r dll; do
             [[ ! -f $dll ]] || cp -f "$dll" out/
@@ -466,12 +460,6 @@ if [[ ${1:-} == --test ]]; then
     if want ui-composition; then
     "${CXX:-clang++}" "${no_dialog[@]}" -std=c++20 -O1 -Wall -Wextra -Werror -UNDEBUG -I. tests/test_ui_composition.cpp -o out/ui-composition-test && timeout 300 out/ui-composition-test || exit 1
     fi
-    if want upscaler-skips; then
-    for mutants in "" -DLANTERN_UPSCALER_SKIPS_MUTANTS; do "${CXX:-clang++}" "${no_dialog[@]}" -std=c++20 -O1 -Wall -Wextra -Werror $mutants -I. tests/test_upscaler_skips.cpp -o out/upscaler-skips-test && timeout 300 out/upscaler-skips-test || exit 1; done
-    fi
-    if want dlss-rules; then
-    for mutants in "" -DLANTERN_DLSS_RULES_MUTANTS; do "${CXX:-clang++}" "${no_dialog[@]}" -std=c++20 -O1 -Wall -Wextra -Werror $mutants -I. tests/test_dlss_rules.cpp -o out/dlss-rules-test && timeout 60 out/dlss-rules-test || exit 1; done
-    fi
     if want fog-scale; then
     for mutants in "" -DLANTERN_FOG_SCALE_MUTANTS; do "${CXX:-clang++}" "${no_dialog[@]}" -std=c++20 -O1 -Wall -Wextra -Werror $mutants -I. tests/test_fog_scale.cpp -o out/fog-scale-test && timeout 60 out/fog-scale-test || exit 1; done
     fi
@@ -481,15 +469,8 @@ if [[ ${1:-} == --test ]]; then
     if want lamp-fog-lights; then
     "${CXX:-clang++}" "${no_dialog[@]}" -std=c++20 -O1 -Wall -Wextra -Werror -I. tests/test_lamp_fog_lights.cpp -o out/lamp-fog-lights-test && timeout 60 out/lamp-fog-lights-test || exit 1; for mutant in 1 2 3 4 5 6 7 8 9 10 11; do "${CXX:-clang++}" "${no_dialog[@]}" -std=c++20 -O1 -Wall -Wextra -Werror -DLANTERN_LAMP_FOG_MUTANT=$mutant -I. tests/test_lamp_fog_lights.cpp -o out/lamp-fog-lights-mutant || exit 1; if timeout 60 out/lamp-fog-lights-mutant >/dev/null 2>&1; then echo "lamp-fog-lights mutant $mutant survived"; exit 1; fi; echo "lamp-fog-lights mutant $mutant caught"; done
     fi
-    if want frame-gen-pacing; then
-    for mutants in "" -DLANTERN_FG_PACING_MUTANTS; do "${CXX:-clang++}" "${no_dialog[@]}" -std=c++20 -O1 -Wall -Wextra -Werror $mutants -I. tests/test_frame_gen_pacing.cpp -o out/frame-gen-pacing-test && timeout 60 out/frame-gen-pacing-test || exit 1; done
-    fi
     if want vblank-watch; then
     for mutants in "" -DLANTERN_VBLANK_WATCH_MUTANTS; do "${CXX:-clang++}" "${no_dialog[@]}" -std=c++20 -O1 -Wall -Wextra -Werror $mutants -I. tests/test_vblank_watch.cpp -o out/vblank-watch-test && timeout 120 out/vblank-watch-test || exit 1; done
-    fi
-    if want fsr-framegen-rules; then
-    "${CXX:-clang++}" "${no_dialog[@]}" -std=c++20 -O1 -Wall -Wextra -Werror -I. tests/test_fsr_framegen_rules.cpp -o out/fsr-framegen-rules-test
-    out/fsr-framegen-rules-test
     fi
     if want gc-marks; then
     for mutants in "" -DLANTERN_GC_MARKS_MUTANTS; do "${CXX:-clang++}" "${no_dialog[@]}" -std=c++20 -O1 -Wall -Wextra -Werror $mutants -I. tests/test_gc_marks.cpp -o out/gc-marks-test && timeout 300 out/gc-marks-test || exit 1; done
@@ -565,10 +546,6 @@ if [[ ${1:-} == --test ]]; then
     if want batch; then
     "${CXX:-clang++}" "${no_dialog[@]}" -std=c++23 -O1 -Wall -Wextra -Werror "${threads[@]}" -I. -Igpu/shim tests/test_batch.cpp gpu/shim/lantern_steps.cpp gpu/shim/lantern_switches.cpp gpu/shim/lantern_scrub.cpp -o out/batch-test
     timeout 300 out/batch-test
-    fi
-    if want frame-gen-cap; then
-    "${CXX:-clang++}" "${no_dialog[@]}" -std=c++20 -O1 -Wall -Wextra -Werror -I. tests/test_frame_gen_cap.cpp -o out/frame-gen-cap-test
-    out/frame-gen-cap-test
     fi
     if want present-policy; then
     for variant in plain faults; do "${CXX:-clang++}" "${no_dialog[@]}" -std=c++20 -O1 -Wall -Wextra -Werror -I. $([[ $variant == faults ]] && echo -DPRESENT_POLICY_FAULTS) tests/test_present_policy.cpp -o out/present-policy-$variant-test && timeout 300 out/present-policy-$variant-test || exit 1; done
@@ -663,7 +640,7 @@ if [[ ${1:-} == --test ]]; then
     fi
     early_skipped=()
     if want launcher; then
-    bash ../launcher/tests/run-settings-checks.sh "$PWD/out/settings-writes-test" | tee out/settings-checks.log
+    bash ../bbpc/tests/run-settings-checks.sh "$PWD/out/settings-writes-test" | tee out/settings-checks.log
     if grep -q "SKIPPED:" out/settings-checks.log; then early_skipped+=(launcher-settings-checks); fi
     launcher_python=python3
     "$launcher_python" -c "" 2>/dev/null || launcher_python=python

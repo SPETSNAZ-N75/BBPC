@@ -806,7 +806,6 @@ void MoveBodyToSafeSpot(std::uint64_t chr, const float spot[3], const float faci
     }
     Call(Fn(kWarp), kLocalPlayer, pos, rot, -1);
     Call(Field<std::uint64_t>(Field<std::uint64_t>(chr, 0), 0x5f8), chr, pos, rot, 1);
-    BbSettings::Get().history_cuts.fetch_add(1, std::memory_order_relaxed);
 }
 
 void RestorePhantomBody(std::uint64_t player) {
@@ -837,7 +836,6 @@ bool ReviveHere(const char* who) {
     }
     RearmDeathScript();
     ++g_revives;
-    BbSettings::Get().history_cuts.fetch_add(1, std::memory_order_relaxed);
     Say("seamless: %s death: up again on the last safe ground, still in the party (HP %d)", who, Hp(player));
     return true;
 }

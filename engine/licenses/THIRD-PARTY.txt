@@ -513,33 +513,6 @@ zydis 4.1.1-1
     Source: https://repo.msys2.org/mingw/sources/mingw-w64-zydis-4.1.1-1.src.tar.zst
 
 
-2. NVIDIA and AMD runtime libraries
------------------------------------
-
-NVIDIA DLSS 310.9.16.0 (engine/out/nvngx_dlss.dll, engine/out/nvngx_dlssg.dll)
-    License: NVIDIA RTX SDKs license
-    Text: engine/licenses/nvngx_dlss.license.txt
-
-NVIDIA Streamline 2.14.16.0 (engine/out/sl.common.dll, sl.dlss_g.dll, sl.interposer.dll,
-sl.pcl.dll, sl.reflex.dll)
-    License: MIT
-    Text: engine/licenses/LICENSE-Streamline.txt
-
-NVIDIA Reflex low latency for Vulkan (engine/out/NvLowLatencyVk.dll; the DLL carries no version
-resource)
-    License: NVIDIA SDK license agreement
-    Text: engine/licenses/reflex.license.txt
-
-AMD FSR SDK 2.4.0, signed binaries (engine/fsr_sdk/amd_fidelityfx_loader_vk.dll 1.0.2.4555,
-amd_fidelityfx_upscaler_vk.dll 4.1.2.4555, amd_fidelityfx_framegeneration_vk.dll 4.0.2.4555)
-    License: AMD FSR SDK binary redistribution license
-    Text: engine/fsr_sdk/LICENSE-AMD-FSR-SDK.md (source: engine/fsr_sdk/SOURCE.txt)
-
-fsr4vk v0.4.3 with one patch (engine/fsr4vk/amd_fidelityfx_upscaler_vk.dll)
-    License: GPL-3.0 (provider), MIT (AMD FidelityFX data), BSD (Zstandard)
-    Text: engine/fsr4vk/LICENSES/ (source and patch: engine/fsr4vk/SOURCE.txt, PATCH.md)
-
-
 3. Components built into BBPC's programs
 --------------------------------------------------
 
@@ -576,14 +549,6 @@ SPIRV-Headers (copy in sirit/externals/SPIRV-Headers)
 LibAtrac9 (copy in engine/third_party/LibAtrac9)
     License: MIT
     Text: engine/licenses/LIBATRAC9.txt
-
-FSR-Vulkan (copy in engine/gpu/third_party/fsr-vulkan)
-    License: MIT
-    Text: engine/licenses/FSR-VULKAN.txt
-
-AMD FidelityFX SDK 1.1.4 (FSR-Vulkan's baseline)
-    License: MIT
-    Text: engine/licenses/FIDELITYFX-SDK-1.1.4.txt
 
 AMD GCN register and PM4 opcode headers (si_ci_vi_merged_offset.h,
 si_ci_vi_merged_pm4_it_opcodes.h, from AMD PAL)

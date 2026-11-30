@@ -6,7 +6,7 @@ param(
     [Parameter(Mandatory)][string]$Engine,
     [Parameter(Mandatory)][string]$Package,
     [Parameter(Mandatory)][string]$Dist,
-    [string]$Project = (Join-Path $PSScriptRoot '..\launcher\windows\BloodborneLauncher\BloodborneLauncher.csproj'))
+    [string]$Project = (Join-Path $PSScriptRoot '..\bbpc\BBPC\BBPC.csproj'))
 $ErrorActionPreference = 'Stop'
 $dist = $Dist
 $pkg = $Package

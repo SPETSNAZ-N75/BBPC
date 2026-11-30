@@ -3,11 +3,11 @@ BBPC for Linux (x86-64)
 Needs: a Vulkan 1.3 GPU driver (Mesa RADV for AMD, NVIDIA's own driver, Intel ANV), glibc 2.38 or
 later (Ubuntu 24.04, Debian 13, Fedora 39, Arch, SteamOS 3.6, Bazzite), Python 3, X11 or Wayland.
 
-Start: open "BBPC-Config" (the launcher): pick the game folder (the
+Start: open "ConfigTool" (the launcher): pick the game folder (the
 one with eboot.bin and sce_module), then Play. Later starts can skip the window: run ./BBPC
 (the same Play button from a terminal, for a Steam shortcut or a desktop entry) — it uses the
-settings saved in BBPC-Config. If your file manager does not run them, run
-    chmod +x "BBPC-Config" BBPC lantern.sh engine/out/bb-start
+settings saved in ConfigTool. If your file manager does not run them, run
+    chmod +x "ConfigTool" BBPC lantern.sh engine/out/bb-start
 once in this folder.
 
 From a terminal instead:

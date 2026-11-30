@@ -93,14 +93,6 @@ LANTERN_UPSCALER_SKIPS_CONSTEXPR bool TemporalInputs(std::uint32_t unresolved) {
                                        unresolved < kUnresolvedFramesBeforeNative);
 }
 
-inline float SceneBias(bool active, bool taa, std::uint32_t unresolved, float render, float output,
-                       bool dlss_extra, float offset) {
-    if (!active || taa) return 0.0f;
-    if (LANTERN_UPSCALER_SKIPS_PICK(4, false, !TemporalInputs(unresolved))) return 0.0f;
-    const float scale_bias = render > 0.0f && render < output ? std::log2(render / output) : 0.0f;
-    return scale_bias - (LANTERN_UPSCALER_SKIPS_PICK(5, false, dlss_extra) ? 1.0f : 0.0f) + offset;
-}
-
 struct Window {
     std::array<std::uint32_t, std::size_t(Path::Count)> paths{};
     std::array<std::uint32_t, kReasons> reasons{};

@@ -25,9 +25,7 @@ constexpr Piece kHeader{757, 10, 153, 12};
 constexpr int kKeyFloor = 12, kKeyFull = 90;
 constexpr std::size_t kMostBytes = 64u << 20;
 
-constexpr int kSharpScale = 2;
 std::atomic<int> g_state{0};
-std::atomic<bool> g_sharp{false};
 Art g_art;
 
 using Bytes = std::vector<std::uint8_t>;
@@ -236,42 +234,6 @@ Piece Scaled(const Piece& p, int scale) {
     return Piece{p.x * scale, p.y * scale, p.w * scale, p.h * scale};
 }
 
-bool LoadSharp(const Bytes& tpf, std::size_t data, std::size_t size, int width, int height, std::vector<std::uint32_t>& pixels) {
-    const char* dir = std::getenv("BB_UI_4K");
-    if (!dir || !*dir || data + size > tpf.size()) return false;
-    char key[96];
-    std::snprintf(key, sizeof key, "%dx%d_%zu_%016llx.bbui", width, height, size,
-                  static_cast<unsigned long long>(XXH3_64bits(tpf.data() + data, size)));
-    std::ifstream in(std::filesystem::path(dir) / key, std::ios::binary);
-    const Bytes file{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
-    if (file.size() < 12 || std::memcmp(file.data(), "BBUI", 4) != 0) return false;
-    std::uint32_t w = 0, h = 0;
-    std::memcpy(&w, file.data() + 4, 4);
-    std::memcpy(&h, file.data() + 8, 4);
-    if (!w || w % width != 0 || w / width < kSharpScale || h * width != w * height) return false;
-    Bytes rgba(std::size_t(w) * h * 4);
-    uLongf unpacked = uLong(rgba.size());
-    if (uncompress(rgba.data(), &unpacked, file.data() + 12, uLong(file.size() - 12)) != Z_OK || unpacked != rgba.size()) return false;
-    const int box = int(w) / width / kSharpScale;
-    if (box * width * kSharpScale != int(w)) return false;
-    const int out_w = width * kSharpScale, out_h = height * kSharpScale;
-    pixels.assign(std::size_t(out_w) * out_h, 0u);
-    for (int y = 0; y < out_h; ++y) {
-        for (int x = 0; x < out_w; ++x) {
-            int sum[4] = {};
-            for (int by = 0; by < box; ++by) {
-                for (int bx = 0; bx < box; ++bx) {
-                    const std::uint8_t* c = rgba.data() + (std::size_t(y * box + by) * w + (x * box + bx)) * 4;
-                    for (int i = 0; i < 4; ++i) sum[i] += c[i];
-                }
-            }
-            std::uint32_t& out = pixels[std::size_t(y) * out_w + x];
-            for (int i = 0; i < 4; ++i) out |= std::uint32_t(sum[i] / (box * box)) << (8 * i);
-        }
-    }
-    return true;
-}
-
 void Load() {
     const char* game = std::getenv("BB_GAME_DIR");
     if (!game || !*game) {
@@ -288,16 +250,8 @@ void Load() {
     }
     g_art.width = width;
     g_art.height = height;
-    int scale = 1;
-    if (g_sharp.load() && LoadSharp(tpf, data, size, width, height, g_art.pixels)) {
-        scale = kSharpScale;
-        width *= scale;
-        height *= scale;
-        g_art.width = width;
-        g_art.height = height;
-    } else {
-        g_art.pixels = Decode(tpf, data, width, Piece{0, 0, width, height});
-    }
+    g_art.pixels = Decode(tpf, data, width, Piece{0, 0, width, height});
+    constexpr int scale = 1;
     for (const Piece& base : {kHeader, kFiligree}) {
         const Piece p = Scaled(base, scale);
         for (int y = p.y; y < p.y + p.h; ++y) {
@@ -318,14 +272,14 @@ void Load() {
     g_art.rust = Scaled(kRust, scale);
     g_art.teal = Scaled(kTeal, scale);
     g_art.header = Scaled(kHeader, scale);
-    std::printf("Party HUD: the game's own gauge, frame and panel art loaded%s\n", scale > 1 ? " from the 4K textures" : "");
+    std::printf("Party HUD: the game's own gauge, frame and panel art loaded\n");
     g_state = 1;
 }
 }
 
-void Start(bool sharp) {
+void Start() {
     int idle = 0;
-    if (g_state.load() == 0) g_sharp = sharp;
+
     if (!g_state.compare_exchange_strong(idle, 2)) return;
     std::thread(Load).detach();
 }

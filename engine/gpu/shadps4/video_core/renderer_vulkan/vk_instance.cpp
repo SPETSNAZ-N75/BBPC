@@ -23,15 +23,8 @@
 #include "video_core/buffer_cache/buffer.h"
 #include "video_core/renderer_vulkan/vk_breadcrumbs.h"
 #include "video_core/renderer_vulkan/vk_instance.h"
-#include "video_core/renderer_vulkan/vk_streamline.h"
-#include "video_core/renderer_vulkan/vk_fsr4vk.h"
-#include "video_core/renderer_vulkan/vk_fsr_framegen.h"
-#include "video_core/renderer_vulkan/vk_fsr_framegen_rules.h"
-#include "video_core/renderer_vulkan/vk_fsr_sdk.h"
 #include "video_core/renderer_vulkan/vk_occlusion.h"
-#include "video_core/renderer_vulkan/vk_optiscaler.h"
 #include "video_core/renderer_vulkan/vk_platform.h"
-#include "video_core/renderer_vulkan/vk_xess.h"
 
 #include <vk_mem_alloc.h>
 
@@ -293,9 +286,7 @@ Instance::Instance(const Frontend::WindowSystemInfo& window_info, s32 physical_d
 }
 
 Instance::~Instance() {
-    // bbport: Streamline goes before the device (the presenter's swapchain went already).
     LanternAntiLag::Shutdown();
-    Streamline::Shutdown();
     ImGui::Core::Shutdown(GetDevice());
     vmaDestroyAllocator(allocator);
 }
@@ -504,31 +495,6 @@ bool Instance::CreateDevice() {
     if (const char* env = std::getenv("BB_GUEST_IN_PLACE"); env && env[0] == '1') {
         guest_memory_import = add_extension(VK_EXT_EXTERNAL_MEMORY_HOST_EXTENSION_NAME);
     }
-    // bbport: FSR 4 v07 INT8 (vk_temporal_upscaler): quad derivatives in compute shaders.
-    compute_shader_derivatives = add_extension(VK_KHR_COMPUTE_SHADER_DERIVATIVES_EXTENSION_NAME);
-    // bbport: FSR 4.1.1 passes (dot2 of halves accumulated in float, as vkd3d-proton translates them).
-    mixed_float_dot_product =
-        feature_chain.get<vk::PhysicalDeviceShaderMixedFloatDotProductFeaturesVALVE>()
-            .shaderMixedFloatDotProductFloat16AccFloat32 &&
-        add_extension(VK_VALVE_SHADER_MIXED_FLOAT_DOT_PRODUCT_EXTENSION_NAME);
-    // bbport: FSR 4.1.1's FP8 variant (RDNA4): FP8 cooperative matrices. Cooperative matrices
-    // alone (FP16) run it emulated, for testing (BB_FSR411_VARIANT=fp8emu).
-    cooperative_matrix =
-        feature_chain.get<vk::PhysicalDeviceCooperativeMatrixFeaturesKHR>().cooperativeMatrix &&
-        add_extension(VK_KHR_COOPERATIVE_MATRIX_EXTENSION_NAME);
-    shader_float8 =
-        cooperative_matrix &&
-        feature_chain.get<vk::PhysicalDeviceShaderFloat8FeaturesEXT>().shaderFloat8CooperativeMatrix &&
-        add_extension(VK_EXT_SHADER_FLOAT8_EXTENSION_NAME);
-    if (compute_shader_derivatives) {
-        compute_shader_derivatives_features =
-            feature_chain.get<vk::PhysicalDeviceComputeShaderDerivativesFeaturesKHR>();
-    }
-    // bbport: NVIDIA NGX (DLSS) needs these besides push descriptors and buffer device address
-    // (NVSDK_NGX_VULKAN_RequiredExtensions); only NVIDIA drivers expose them.
-    const bool nvx_binary_import = add_extension(VK_NVX_BINARY_IMPORT_EXTENSION_NAME);
-    dlss_extensions =
-        add_extension(VK_NVX_IMAGE_VIEW_HANDLE_EXTENSION_NAME) && nvx_binary_import;
     shader_clock = add_extension(VK_KHR_SHADER_CLOCK_EXTENSION_NAME);
     if (shader_clock) {
         shader_clock_features = feature_chain.get<vk::PhysicalDeviceShaderClockFeaturesKHR>();
@@ -541,17 +507,14 @@ bool Instance::CreateDevice() {
     hdr_metadata = add_extension(VK_EXT_HDR_METADATA_EXTENSION_NAME);
     // bbport (0.9.37 beta 6): NVIDIA's low latency extension for its boost hint alone (Swapchain:
     // GPU clocks held up while the engine leaves the GPU idle between its waits; an RTX 3070 ran
-    // 45-59 FPS without it and 106 with Reflex Boost through Streamline). Streamline adds and
-    // drives the extension itself when it is loaded, and OptiScaler hooks the device's creation
-    // (it may add Reflex's extensions too). BB_NV_BOOST=0: not used.
-    if (!Streamline::Loaded() && !OptiScaler::Detect().loaded &&
-        !(std::getenv("BB_NV_BOOST") && std::getenv("BB_NV_BOOST")[0] == '0') &&
+    // 45-59 FPS without it and 106 with Reflex Boost). BB_NV_BOOST=0: not used.
+    if (!(std::getenv("BB_NV_BOOST") && std::getenv("BB_NV_BOOST")[0] == '0') &&
         std::ranges::find(available_extensions, std::string{VK_NV_LOW_LATENCY_2_EXTENSION_NAME}) !=
             available_extensions.end()) {
         low_latency_boost = add_extension(VK_KHR_PRESENT_ID_EXTENSION_NAME) &&
                             add_extension(VK_NV_LOW_LATENCY_2_EXTENSION_NAME);
     }
-    if (LanternAntiLag::Allowed() && !Streamline::Loaded() && !OptiScaler::Detect().loaded &&
+    if (LanternAntiLag::Allowed() &&
         feature_chain.get<vk::PhysicalDeviceAntiLagFeaturesAMD>().antiLag &&
         std::ranges::find(available_extensions, std::string{VK_AMD_ANTI_LAG_EXTENSION_NAME}) !=
             available_extensions.end()) {
@@ -616,140 +579,13 @@ bool Instance::CreateDevice() {
             }
         }
     }
-    static const std::array<float, 32> fsr_fg_priorities = [] {
-        std::array<float, 32> priorities{};
-        priorities.fill(1.0f);
-        return priorities;
-    }();
-    std::vector<vk::DeviceQueueCreateInfo> fsr_fg_infos;
-    FsrFgRules::QueuePlan fsr_fg_plan;
-    if (FsrFrameGen::SelectedAtStart()) {
-        const char* why = nullptr;
-        if (!FsrFrameGen::FilesPresent()) {
-            why = "amd_fidelityfx_framegeneration_vk.dll or the FSR SDK loader is missing from fsr_sdk";
-        } else if (!OptiScaler::Detect().frame_generation.empty()) {
-            why = "OptiScaler's own frame generation is on";
-        } else {
-            std::vector<FsrFgRules::Family> families;
-            for (u32 i = 0; i < family_properties.size(); ++i) {
-                families.push_back({u32(family_properties[i].queueFlags),
-                                    std::min<u32>(family_properties[i].queueCount, u32(fsr_fg_priorities.size())),
-                                    QueueFamilyCanPresent(*instance, physical_device, i)});
-            }
-            fsr_fg_plan = FsrFgRules::PlanQueues(families, queue_family_index, readback_family_index, true);
-            if (fsr_fg_plan.Extra()) {
-                const auto add = [&](u32 family) {
-                    if (family < fsr_fg_plan.counts.size() && fsr_fg_plan.counts[family]) {
-                        fsr_fg_infos.push_back({.queueFamilyIndex = family,
-                                                .queueCount = fsr_fg_plan.counts[family],
-                                                .pQueuePriorities = fsr_fg_priorities.data()});
-                        fsr_fg_plan.counts[family] = 0;
-                    }
-                };
-                const auto counts = fsr_fg_plan.counts;
-                add(queue_family_index);
-                add(readback_family_index);
-                for (u32 i = 0; i < counts.size(); ++i) {
-                    add(i);
-                }
-                fsr_fg_plan.counts = counts;
-                std::printf("AMD FSR Frame Generation: queues present %u.%u, image acquire %u.%u, "
-                            "async compute %s (the game's is %u.0)\n",
-                            fsr_fg_plan.present.family, fsr_fg_plan.present.index,
-                            fsr_fg_plan.acquire.family, fsr_fg_plan.acquire.index,
-                            fsr_fg_plan.async.Valid()
-                                ? fmt::format("{}.{}", fsr_fg_plan.async.family, fsr_fg_plan.async.index).c_str()
-                                : "none",
-                            queue_family_index);
-            } else {
-                why = fsr_fg_plan.problem;
-            }
-        }
-        if (why) {
-            FsrFrameGen::Fallback(why);
-        }
-    }
-
     const auto vk11_features = feature_chain.get<vk::PhysicalDeviceVulkan11Features>();
     vk12_features = feature_chain.get<vk::PhysicalDeviceVulkan12Features>();
     vk13_features = feature_chain.get<vk::PhysicalDeviceVulkan13Features>();
-    // bbport: FSR 4.1.1 through the fsr4vk provider DLL (vk_fsr4vk.cpp). Its device requirements
-    // (provider/INTEGRATION-CONTRACT.md) are standard features and two extensions; they are
-    // requested only when the DLL is installed and the device has all of them, so nothing changes
-    // for other paths.
-    const auto extension_available = [&](std::string_view extension) {
-        return std::find(available_extensions.begin(), available_extensions.end(), extension) !=
-               available_extensions.end();
-    };
-    fsr4vk = Fsr4Vk::FilesPresent() && features.shaderInt16 &&
-             features.shaderStorageImageReadWithoutFormat &&
-             features.shaderStorageImageWriteWithoutFormat && vk12_features.shaderFloat16 &&
-             vk12_features.shaderInt8 && vk12_features.storageBuffer8BitAccess &&
-             vk12_features.runtimeDescriptorArray &&
-             vk12_features.descriptorBindingVariableDescriptorCount &&
-             vk12_features.bufferDeviceAddress && vk13_features.synchronization2 &&
-             vk13_features.shaderIntegerDotProduct && compute_shader_derivatives &&
-             compute_shader_derivatives_features.computeDerivativeGroupLinear &&
-             feature_chain.get<vk::PhysicalDeviceMutableDescriptorTypeFeaturesEXT>()
-                 .mutableDescriptorType &&
-             feature_chain.get<vk::PhysicalDeviceDescriptorBufferFeaturesEXT>().descriptorBuffer &&
-             extension_available(VK_EXT_MUTABLE_DESCRIPTOR_TYPE_EXTENSION_NAME) &&
-             extension_available(VK_EXT_DESCRIPTOR_BUFFER_EXTENSION_NAME);
-    if (fsr4vk) {
-        add_extension(VK_EXT_MUTABLE_DESCRIPTOR_TYPE_EXTENSION_NAME);
-        add_extension(VK_EXT_DESCRIPTOR_BUFFER_EXTENSION_NAME);
-        LOG_INFO(Render_Vulkan, "fsr4vk: {} found, its device features are enabled",
-                 Fsr4Vk::LibraryPathUtf8());
-        std::printf("Upscaler: fsr4vk found (%s): FSR 4.1.1 available\n", Fsr4Vk::LibraryPathUtf8().c_str());
-    } else if (Fsr4Vk::FilesPresent()) {
-        std::printf("Upscaler: fsr4vk found, but this GPU lacks a Vulkan feature it needs: no FSR 4.1.1\n");
-    }
-    fsr_sdk = FsrSdk::FilesPresent() && features.shaderStorageImageWriteWithoutFormat &&
-              vk13_features.synchronization2;
-    // bbport: Intel's driver for integrated graphics (UHD on driver 101.5522, a 0.9.40 report)
-    // crashes inside igvk64.dll while the SDK prepares its upscaler, right after the first load.
-    // There FSR 3.1 of the engine itself is used. BB_FSR_SDK_INTEL=1: the SDK anyway.
-    if (fsr_sdk && properties.vendorID == 0x8086 && IsIntegrated()) {
-        const char* force = std::getenv("BB_FSR_SDK_INTEL");
-        if (!(force && force[0] == '1')) {
-            fsr_sdk = false;
-            std::printf("Upscaler: AMD FSR SDK left out on Intel integrated graphics (its driver crashes "
-                        "while the SDK prepares; FSR 3.1 is used; BB_FSR_SDK_INTEL=1 uses the SDK)\n");
-        }
-    }
-    if (fsr_sdk) {
-        std::printf("Upscaler: AMD FSR SDK 2.4 found (%s)\n", FsrSdk::DirectoryUtf8().c_str());
-    } else if (FsrSdk::FilesPresent()) {
-        std::printf("Upscaler: AMD FSR SDK found, but this GPU lacks a Vulkan feature it needs\n");
-    }
-    // bbport: Intel XeSS-SR (vk_xess.cpp): the device extensions libxess.dll asks for and the
-    // features its guide names (shaderStorageImageWriteWithoutFormat, mutableDescriptorType; shaderInt8
-    // and shaderIntegerDotProduct are on already where the GPU has them), requested only when the
-    // library is installed, so nothing changes for other paths.
-    if (Xess::FilesPresent() && features.shaderStorageImageWriteWithoutFormat &&
-        feature_chain.get<vk::PhysicalDeviceMutableDescriptorTypeFeaturesEXT>().mutableDescriptorType &&
-        extension_available(VK_EXT_MUTABLE_DESCRIPTOR_TYPE_EXTENSION_NAME)) {
-        std::vector<const char*> xess_extensions{VK_EXT_MUTABLE_DESCRIPTOR_TYPE_EXTENSION_NAME};
-        std::vector<const char*> required;
-        xess = Xess::RequiredDeviceExtensions(*instance, physical_device, required);
-        xess_extensions.insert(xess_extensions.end(), required.begin(), required.end());
-        for (const char* extension : xess ? xess_extensions : std::vector<const char*>{}) {
-            const bool enabled = std::ranges::any_of(enabled_extensions, [&](const char* name) {
-                return std::strcmp(name, extension) == 0;
-            });
-            xess = (enabled || add_extension(extension)) && xess;
-        }
-        std::printf(xess ? "Upscaler: Intel XeSS found (%s): XeSS-SR available\n"
-                         : "Upscaler: Intel XeSS found (%s), but this GPU or driver lacks what it needs\n",
-                    Xess::DirectoryUtf8().c_str());
-    } else if (Xess::FilesPresent()) {
-        std::printf("Upscaler: Intel XeSS found, but this GPU lacks a Vulkan feature it needs\n");
-    }
-    const bool fsr_shared = fsr4vk || fsr_sdk;
     vk::StructureChain device_chain = {
         vk::DeviceCreateInfo{
-            .queueCreateInfoCount = fsr_fg_infos.empty() ? queue_info_count : u32(fsr_fg_infos.size()),
-            .pQueueCreateInfos = fsr_fg_infos.empty() ? queue_infos.data() : fsr_fg_infos.data(),
+            .queueCreateInfoCount = queue_info_count,
+            .pQueueCreateInfos = queue_infos.data(),
             .enabledExtensionCount = static_cast<u32>(enabled_extensions.size()),
             .ppEnabledExtensionNames = enabled_extensions.data(),
         },
@@ -778,10 +614,8 @@ bool Instance::CreateDevice() {
                 .shaderImageGatherExtended = features.shaderImageGatherExtended,
                 .shaderStorageImageExtendedFormats = features.shaderStorageImageExtendedFormats,
                 .shaderStorageImageMultisample = features.shaderStorageImageMultisample,
-                // bbport: fsr4vk (vk_fsr4vk.cpp) and the AMD FSR SDK (vk_fsr_sdk.cpp).
                 .shaderStorageImageReadWithoutFormat =
-                    fsr4vk || (fsr_sdk && features.shaderStorageImageReadWithoutFormat),
-                // bbport: required by the FSR 3 accumulate shaders (vk_temporal_upscaler).
+                    features.shaderStorageImageReadWithoutFormat,
                 .shaderStorageImageWriteWithoutFormat =
                     features.shaderStorageImageWriteWithoutFormat,
                 .shaderClipDistance = features.shaderClipDistance,
@@ -804,10 +638,9 @@ bool Instance::CreateDevice() {
             .shaderSharedInt64Atomics = vk12_features.shaderSharedInt64Atomics,
             .shaderFloat16 = vk12_features.shaderFloat16,
             .shaderInt8 = vk12_features.shaderInt8,
-            // bbport: fsr4vk (vk_fsr4vk.cpp) and the AMD FSR SDK (vk_fsr_sdk.cpp).
             .descriptorBindingVariableDescriptorCount =
-                fsr4vk || (fsr_shared && vk12_features.descriptorBindingVariableDescriptorCount),
-            .runtimeDescriptorArray = fsr4vk || (fsr_shared && vk12_features.runtimeDescriptorArray),
+                vk12_features.descriptorBindingVariableDescriptorCount,
+            .runtimeDescriptorArray = vk12_features.runtimeDescriptorArray,
             .scalarBlockLayout = vk12_features.scalarBlockLayout,
             .uniformBufferStandardLayout = vk12_features.uniformBufferStandardLayout,
             .separateDepthStencilLayouts = vk12_features.separateDepthStencilLayouts,
@@ -902,28 +735,6 @@ bool Instance::CreateDevice() {
         vk::PhysicalDeviceShaderClockFeaturesKHR{
             .shaderSubgroupClock = shader_clock_features.shaderSubgroupClock,
         },
-        vk::PhysicalDeviceComputeShaderDerivativesFeaturesKHR{
-            .computeDerivativeGroupQuads =
-                compute_shader_derivatives_features.computeDerivativeGroupQuads,
-            .computeDerivativeGroupLinear =
-                compute_shader_derivatives_features.computeDerivativeGroupLinear,
-        },
-        vk::PhysicalDeviceShaderMixedFloatDotProductFeaturesVALVE{
-            .shaderMixedFloatDotProductFloat16AccFloat32 = true,
-        },
-        vk::PhysicalDeviceCooperativeMatrixFeaturesKHR{
-            .cooperativeMatrix = true,
-        },
-        vk::PhysicalDeviceShaderFloat8FeaturesEXT{
-            .shaderFloat8 = true,
-            .shaderFloat8CooperativeMatrix = true,
-        },
-        vk::PhysicalDeviceMutableDescriptorTypeFeaturesEXT{
-            .mutableDescriptorType = true,
-        },
-        vk::PhysicalDeviceDescriptorBufferFeaturesEXT{
-            .descriptorBuffer = true,
-        },
         vk::PhysicalDeviceFaultFeaturesEXT{
             .deviceFault = true,
             .deviceFaultVendorBinary = fault_vendor_binary,
@@ -1005,51 +816,7 @@ bool Instance::CreateDevice() {
     if (!shader_clock) {
         device_chain.unlink<vk::PhysicalDeviceShaderClockFeaturesKHR>();
     }
-    if (!compute_shader_derivatives) {
-        device_chain.unlink<vk::PhysicalDeviceComputeShaderDerivativesFeaturesKHR>();
-    }
-    if (!mixed_float_dot_product) {
-        device_chain.unlink<vk::PhysicalDeviceShaderMixedFloatDotProductFeaturesVALVE>();
-    }
-    if (!cooperative_matrix) {
-        device_chain.unlink<vk::PhysicalDeviceCooperativeMatrixFeaturesKHR>();
-    }
-    if (!shader_float8) {
-        device_chain.unlink<vk::PhysicalDeviceShaderFloat8FeaturesEXT>();
-    }
-    if (!fsr4vk && !xess) {
-        device_chain.unlink<vk::PhysicalDeviceMutableDescriptorTypeFeaturesEXT>();
-    }
-    if (!fsr4vk) {
-        device_chain.unlink<vk::PhysicalDeviceDescriptorBufferFeaturesEXT>();
-    }
-
-    // bbport: with OptiScaler loaded, on a thread of its own (OptiScaler::OnCleanThread).
-    auto [device_result, dev] = OptiScaler::OnCleanThread([&] {
-        auto created = physical_device.createDeviceUnique(device_chain.get());
-        if (created.result == vk::Result::eSuccess) {
-            VULKAN_HPP_DEFAULT_DISPATCHER.init(*created.value);
-        }
-        return created;
-    });
-    if (device_result != vk::Result::eSuccess && !fsr_fg_infos.empty()) {
-        std::printf("AMD FSR Frame Generation: the device with its queues failed (%s); made again without\n",
-                    vk::to_string(device_result).c_str());
-        FsrFrameGen::Fallback("the device could not be made with AMD's queues");
-        fsr_fg_infos.clear();
-        fsr_fg_plan = {};
-        device_chain.get<vk::DeviceCreateInfo>().queueCreateInfoCount = queue_info_count;
-        device_chain.get<vk::DeviceCreateInfo>().pQueueCreateInfos = queue_infos.data();
-        auto retried = OptiScaler::OnCleanThread([&] {
-            auto created = physical_device.createDeviceUnique(device_chain.get());
-            if (created.result == vk::Result::eSuccess) {
-                VULKAN_HPP_DEFAULT_DISPATCHER.init(*created.value);
-            }
-            return created;
-        });
-        device_result = retried.result;
-        dev = std::move(retried.value);
-    }
+    auto [device_result, dev] = physical_device.createDeviceUnique(device_chain.get());
     if (device_result != vk::Result::eSuccess) {
         LOG_CRITICAL(Render_Vulkan, "Failed to create device: {}", vk::to_string(device_result));
         return false;
@@ -1058,22 +825,8 @@ bool Instance::CreateDevice() {
     if (anti_lag) {
         LanternAntiLag::Start(*device, VULKAN_HPP_DEFAULT_DISPATCHER.vkGetDeviceProcAddr);
     }
-    // bbport: created through Streamline's proxy when it is loaded: DLSS Frame Generation's
-    // support on this GPU (vk_streamline.h).
-    Streamline::OnDeviceCreated(physical_device);
-
     graphics_queue = device->getQueue(queue_family_index, 0);
     present_queue = device->getQueue(queue_family_index, 0);
-    if (fsr_fg_plan.Extra()) {
-        fsr_fg_queues.present = device->getQueue(fsr_fg_plan.present.family, fsr_fg_plan.present.index);
-        fsr_fg_queues.present_family = fsr_fg_plan.present.family;
-        fsr_fg_queues.acquire = device->getQueue(fsr_fg_plan.acquire.family, fsr_fg_plan.acquire.index);
-        fsr_fg_queues.acquire_family = fsr_fg_plan.acquire.family;
-        if (fsr_fg_plan.async.Valid()) {
-            fsr_fg_queues.async = device->getQueue(fsr_fg_plan.async.family, fsr_fg_plan.async.index);
-            fsr_fg_queues.async_family = fsr_fg_plan.async.family;
-        }
-    }
     if (readback_family_index != NoFamily) {
         readback_queue = device->getQueue(readback_family_index, 0);
         LOG_INFO(Render_Vulkan, "Readback queue: family {}", readback_family_index);

@@ -4668,18 +4668,6 @@ bool Rasterizer::BindResources(const Pipeline* pipeline) {
     // log2(render / output)). Shadows, post-processing and UI keep the guest's bias.
     dc.sampler_lod_bias = 0.0f;
     dc.pipeline_is_compute = pipeline->IsCompute();
-    dc.ui_movie_draw = !pipeline->IsCompute() &&
-                    (ui_pass.active ||
-                     UiComposition::MovieShader(static_cast<const GraphicsPipeline*>(pipeline)
-                                                    ->GetStage(Shader::SwStage::Vertex)
-                                                    .pgm_hash));
-    if (dc.ui_movie_draw) {
-        const auto& blend = Regs().blend_control[0];
-        // Weighted by the texel's alpha, a transparent gap adds nothing.
-        dc.ui_additive = blend.enable &&
-                      blend.color_dst_factor == AmdGpu::BlendControl::BlendFactor::One &&
-                      blend.color_src_factor != AmdGpu::BlendControl::BlendFactor::SrcAlpha;
-    }
     if (!pipeline->IsCompute() && !BbToggle::Disabled(BbToggle::SceneMipBias) &&
         std::popcount(static_cast<const GraphicsPipeline*>(pipeline)->GetGraphicsKey().mrt_mask &
                       0xff) >= 5) {
@@ -6163,7 +6151,7 @@ void Rasterizer::BindTextures(const Shader::Info& stage, const PreparedStage* pr
         if (!on_helper) {
             ++texture_set_skip[1];
         }
-        BindSamplers(stage, prepared, binding, write_index, false);
+        BindSamplers(stage, prepared, binding, write_index);
         return;
     }
     const u32 first_image_idx = dc.image_infos.size();
@@ -6202,7 +6190,7 @@ void Rasterizer::BindTextures(const Shader::Info& stage, const PreparedStage* pr
             set_write.descriptorType = vk::DescriptorType::eSampledImage;
             set_write.pImageInfo = &dc.image_infos[first_image_idx + i];
         }
-        BindSamplers(stage, prepared, binding, write_index, false);
+        BindSamplers(stage, prepared, binding, write_index);
         return;
     }
     BB_SECTION(TexFull);
@@ -6218,8 +6206,6 @@ void Rasterizer::BindTextures(const Shader::Info& stage, const PreparedStage* pr
     dc.image_desc_overflow.clear();
     dc.image_desc_storage.clear();
     ++bind_epoch;
-    bool ui_replaced = false; ///< a 4K menus replacement is bound (SmoothUiSampler)
-    bool ui_other = false;    ///< and a sampled image that isn't one
     // To emulate storing to explicit mip levels, build a descriptor array with each mip level.
     boost::container::small_vector<u32, 8> image_descriptor_array_sizes;
     // TextureSetMemo: what this call resolves, to remember when the set qualifies.
@@ -6443,24 +6429,6 @@ void Rasterizer::BindTextures(const Shader::Info& stage, const PreparedStage* pr
                     continue;
                 }
             }
-            if (image.ui_key && !is_storage && !binding.force_general && !binding.is_target) {
-                if (VideoCore::Image* ui = texture_cache.UiReplacement(image)) {
-                    barrier |= runtime.Transit(ui, vk::ImageLayout::eShaderReadOnlyOptimal,
-                                               vk::PipelineStageFlagBits2::eAllCommands,
-                                               vk::AccessFlagBits2::eShaderRead);
-                    VideoCore::ImageViewInfo ui_view = desc.view_info;
-                    ui_view.format = ui->info.pixel_format;
-                    ui_view.type = AmdGpu::ImageType::Color2D;
-                    ui_view.range = {};
-                    ui_view.range.extent.levels = ui->info.resources.levels;
-                    auto& view = ui->FindView(ui_view, false);
-                    image.usage.texture = 1u;
-                    dc.image_infos.emplace_back(VK_NULL_HANDLE, *view.image_view, ui->backing->state.layout);
-                    set_ok = false;
-                    ui_replaced = true;
-                    continue;
-                }
-            }
             // The image is either bound as storage in a separate descriptor or bound as render
             // target in feedback loop. Depth images are excluded because they can't be bound as
             // storage and feedback loop doesn't make sense for them
@@ -6491,7 +6459,6 @@ void Rasterizer::BindTextures(const Shader::Info& stage, const PreparedStage* pr
             }
             image.usage.storage |= is_storage;
             image.usage.texture |= !is_storage;
-            ui_other |= !is_storage;
             if (FrameCapture::Active()) {
                 FrameCapture::Sampled(image.info, is_storage);
             }
@@ -6551,13 +6518,9 @@ void Rasterizer::BindTextures(const Shader::Info& stage, const PreparedStage* pr
 
     // The samplers aren't tied to the images here: with another image bound, its sampler may be
     // the one changed, so the replacement is then sampled as the game's own textures are.
-    BindSamplers(stage, prepared, binding, write_index, ui_replaced && !ui_other);
+    BindSamplers(stage, prepared, binding, write_index);
 }
 
-// bbport: the PS4 build samples most scene textures with little or no anisotropic filtering.
-// Behind the temporal upscaler the output shows the detail of the output's mip level, and
-// surfaces seen at a grazing angle (stairs, floors, walls along the view) stay blurred.
-// Mipmapped linear samplers of graphics draws get BB_ANISO (16; 0 = the game's) times.
 void Rasterizer::ForceAnisotropy(AmdGpu::Sampler& sharp, bool is_depth) const {
     auto& dc = Dc();
     static const int forced = [] {
@@ -6594,49 +6557,6 @@ void Rasterizer::ForceAnisotropy(AmdGpu::Sampler& sharp, bool is_depth) const {
         sharp.xy_mag_filter.Assign(AmdGpu::Filter::AnisoLinear);
     }
     sharp.max_aniso.Assign(ratio);
-}
-
-// Scaleform samples its sheets and glyphs with point filtering and no mip filter, made for a 1080p
-// stage drawn texel for texel. With 4K menus the art it samples is four times larger and drawn at a
-// quarter of its size (and Sharp UI scales the stage to the output): point sampling skipped most of
-// its texels and the menus came out blocky. Draws of a replacement filter linearly, between mips
-// too. While 4K menus are loaded, the menu draws of the game's own textures (the HUD's sheet is
-// never replaced: key prompts are drawn into it) filter linearly as well, as Sharp UI scales them
-// up to the output, except additive ones: their sheets' transparent gaps carry colour, and
-// filtering read it past the sprite's edge (a faint box around the HUD bars' glows).
-// BB_UI_SMOOTH=0 keeps the game's.
-float Rasterizer::SmoothUiSampler(AmdGpu::Sampler& sharp, bool is_depth, bool ui_replaced) const {
-    auto& dc = Dc();
-    static const bool enabled = [] {
-        const char* env = std::getenv("BB_UI_SMOOTH");
-        return !(env && env[0] == '0');
-    }();
-    // The replacements' mip bias. A menu draws them at a fraction of their size, between two
-    // levels, and the linear mip filter blends in the smaller one, which has hardly more detail
-    // than the game's own texture; biased, the sharper level dominates.
-    static const float bias = [] {
-        const char* env = std::getenv("BB_UI_LOD_BIAS");
-        return env && *env ? std::clamp(std::strtof(env, nullptr), -2.0f, 0.0f) : -0.5f;
-    }();
-    const bool own_texture = dc.ui_movie_draw && !dc.ui_additive && VideoCore::TextureCache::UiReplacementsLoaded();
-    if (is_depth || !enabled || !(ui_replaced || own_texture)) {
-        return 0.0f;
-    }
-    const auto smooth = [](AmdGpu::Filter filter) {
-        return filter == AmdGpu::Filter::Point       ? AmdGpu::Filter::Bilinear
-               : filter == AmdGpu::Filter::AnisoPoint ? AmdGpu::Filter::AnisoLinear
-                                                      : filter;
-    };
-    sharp.xy_min_filter.Assign(smooth(sharp.xy_min_filter));
-    sharp.xy_mag_filter.Assign(smooth(sharp.xy_mag_filter));
-    if (ui_replaced) {
-        // The game's LOD range was set for a single level; the replacement's view bounds the chain.
-        sharp.mip_filter.Assign(AmdGpu::MipFilter::Linear);
-        sharp.min_lod.Assign(0);
-        sharp.max_lod.Assign(0xfff);
-        return bias;
-    }
-    return 0.0f;
 }
 
 vk::Sampler Rasterizer::CachedSampler(const AmdGpu::Sampler& sharp, bool is_depth,
@@ -6704,8 +6624,7 @@ bool Rasterizer::PointReadsNative(const Shader::Info& stage, const PreparedStage
 }
 
 void Rasterizer::BindSamplers(const Shader::Info& stage, const PreparedStage* prepared,
-                              Shader::Backend::Bindings& binding, u32& write_index,
-                              bool ui_replaced) {
+                              Shader::Backend::Bindings& binding, u32& write_index) {
     auto& dc = Dc();
     BB_SECTION(Samplers);
     for (u32 sampler_index = 0; sampler_index < stage.samplers.size(); ++sampler_index) {
@@ -6713,9 +6632,8 @@ void Rasterizer::BindSamplers(const Shader::Info& stage, const PreparedStage* pr
         auto ssharp =
             prepared ? prepared->sampler_sharps[sampler_index] : sampler.GetSharp(stage);
         ForceAnisotropy(ssharp, sampler.is_depth);
-        const float ui_bias = SmoothUiSampler(ssharp, sampler.is_depth, ui_replaced);
         const auto vk_sampler = CachedSampler(ssharp, sampler.is_depth,
-                                              sampler.is_depth ? 0.0f : dc.sampler_lod_bias + ui_bias);
+                                              sampler.is_depth ? 0.0f : dc.sampler_lod_bias);
         dc.image_infos.emplace_back(vk_sampler, VK_NULL_HANDLE, vk::ImageLayout::eGeneral);
         auto& set_write = dc.set_writes[write_index++];
         set_write.dstSet = VK_NULL_HANDLE;

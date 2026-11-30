@@ -192,7 +192,7 @@ RtShadow::RtShadow(const Instance& instance_, Scheduler& scheduler_, CameraMotio
         return;
     }
     if (!camera_motion.Enabled()) {
-        std::printf("Ray tracing: off - the camera is not tracked (BB_UPSCALER=none)\n");
+        std::printf("Ray tracing: off - the camera is not tracked\n");
         return;
     }
     if (const char* env = std::getenv("LANTERN_RT_SCENE_MB"); env && env[0]) {

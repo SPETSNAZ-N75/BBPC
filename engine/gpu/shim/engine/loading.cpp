@@ -3,7 +3,7 @@
 #include "engine_hooks.h"
 #include "bbport_platform.h"
 #include "bbport_settings.h"
-#include "dlss_rules.h"
+
 #include <array>
 #include <atomic>
 #include <chrono>
@@ -173,7 +173,6 @@ void Tick(std::uint64_t pacer) {
     const bool world = helper && ((Peek(helper + kWorldShownA, &shown_a) && shown_a) ||
                                   (Peek(helper + kWorldShownB, &shown_b) && shown_b));
     const bool loading = asked && !world;
-    if (BbDlss::LoadArrived(g_asked, asked != 0)) BbSettings::Get().history_cuts.fetch_add(1, std::memory_order_relaxed);
     g_asked = asked != 0;
     const auto now = Clock::now();
     ++g_frames;

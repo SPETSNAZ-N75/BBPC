@@ -588,9 +588,8 @@ private:
                                std::span<const u64> pass2);
     bool BindResources(const Pipeline* pipeline);
     void ForceAnisotropy(AmdGpu::Sampler& sharp, bool is_depth) const;
-    float SmoothUiSampler(AmdGpu::Sampler& sharp, bool is_depth, bool ui_replaced) const;
     void BindSamplers(const Shader::Info& stage, const PreparedStage* prepared,
-                      Shader::Backend::Bindings& binding, u32& write_index, bool ui_replaced);
+                      Shader::Backend::Bindings& binding, u32& write_index);
     /// bbport: whether stage reads reduced scene proxies through their native images instead:
     /// it has a point-filtered sampler and its pass is at the native size (BindTextures).
     bool PointReadsNative(const Shader::Info& stage, const PreparedStage* prepared) const;
@@ -721,7 +720,7 @@ private:
     Common::SharedFirstMutex mapped_ranges_mutex;
     PipelineCache pipeline_cache;
     std::unique_ptr<DrawPreparation> draw_prep;
-    std::unique_ptr<CameraMotion> camera_motion; // bbport: motion vectors (docs/upscaler.md)
+    std::unique_ptr<CameraMotion> camera_motion; // bbport: motion vectors (shared with shadows/SSGI/SSR; docs/hdr-scene-path.md)
     std::unique_ptr<SceneTargets> scene_targets;
     std::unique_ptr<ScreenSpaceGI> ssgi;
     std::unique_ptr<SpatialAo> spatial_ao; // bbport: graphics_ao_quality=1 (High GTAO)
@@ -741,7 +740,7 @@ private:
     bool gbuffer_draw = false;
     std::unique_ptr<HdrNative> hdr_native; // bbport: native HDR output (docs/hdr.md); before
                                            // the upscaler, which uses it
-    std::unique_ptr<TemporalUpscaler> upscaler; // bbport: FSR (docs/upscaler.md)
+    std::unique_ptr<TemporalUpscaler> upscaler; // bbport: the display/frame shell (the upscaler backends were removed)
     std::array<float,2> target_offset{};
     std::array<float, 2> target_scale{1.0f, 1.0f}; ///< pass drawn into the upscaler's output-size images
     std::array<u32, 2> ui_full_scissor{}; ///< widened UI pass: a scissor this large (guest) is the whole image
@@ -1098,8 +1097,6 @@ private:
         AmdGpu::CbDbExtent pipe_db_extent{};
         float sampler_lod_bias = 0.0f;
         bool pipeline_is_compute = false;
-        bool ui_movie_draw = false;
-        bool ui_additive = false;
         std::array<RingStage, Shader::MaxStageTypes> ring_stages{};
         u32 num_ring_stages = 0;
         std::span<const AmdGpu::Buffer> packet_vsharps;

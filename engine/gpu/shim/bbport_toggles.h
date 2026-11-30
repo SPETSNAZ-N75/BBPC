@@ -72,14 +72,14 @@ enum : std::uint64_t {
     TaaVariance = 1ull << 53,
     TaaFilter = 1ull << 54,
     TaaKeepNearerHistory = 1ull << 55,
-    Fsr4MotionYFlip = 1ull << 56,
+    Unused56 = 1ull << 56, // was Fsr4MotionYFlip
     SceneMipBias = 1ull << 57,
     ParallelRecording = 1ull << 58,
     ReadbackQueue = 1ull << 59,
     CameraOwnInverse = 1ull << 60,
     ForcedAniso = 1ull << 61,
     CameraYFlip = 1ull << 62,
-    Fsr4EncodedInput = 1ull << 63,
+    Unused63 = 1ull << 63, // was Fsr4EncodedInput
 };
 inline bool Disabled(std::uint64_t bit) {
     return (__atomic_load_n(&runtime_disabled_optimizations, __ATOMIC_RELAXED) & bit) != 0;

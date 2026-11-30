@@ -46,11 +46,6 @@ def prepare(game, out, data, config):
                 print(f'Engine: Dream mirror prepared locally: {asset}', flush=True)
             except (OSError, ValueError, IndexError, struct.error, zlib.error) as error:
                 print(f'Engine: Dream mirror skipped: {error}', flush=True)
-        if settings_value(config, 'ui_4k') != '0':
-            ui = data / 'engine-assets' / 'ui-4k'
-            if (ui / 'complete').is_file():
-                env['BB_UI_4K'] = str(ui)
-                print(f'Engine: 4K menu textures from {ui}', flush=True)
         if (any(settings_value(config, key) == '1' for key in ('change_appearance', 'camera_controls', 'rebirth', 'graphics_controls'))
                 or any(settings_value(config, key) != '0' for key in ('pc_controls', 'widescreen'))):
             tool = next((out / name for name in ('bb-engine-assets', 'bb-engine-assets.exe') if (out / name).is_file()),

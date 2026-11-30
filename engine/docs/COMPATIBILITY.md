@@ -12,11 +12,11 @@ to 22). Re-count before each release (`tools/hardware_census.sh <folder of logs>
 
 | GPU family | Seen in logs | Driver | Notes |
 |---|---|---|---|
-| NVIDIA RTX 40 / 50 | 4060 (most common), 4060 Ti, 4070, 4070 Ti Super, 4080 Super, 4090, 5060, 5070 Ti, 5090 | 581 to 621 | DLSS, Reflex, frame generation (40/50) |
-| NVIDIA RTX 20 / 30 | 2060, 2070, 2080 Super, 3050, 3060 (+ laptop), 3070, 3080 | 552 to 617 | DLSS; no DLSS frame generation |
-| NVIDIA GTX 16 | 1660 Ti, 1660 Super | 617 | Turing without RT/tensor cores: no DLSS |
+| NVIDIA RTX 40 / 50 | 4060 (most common), 4060 Ti, 4070, 4070 Ti Super, 4080 Super, 4090, 5060, 5070 Ti, 5090 | 581 to 621 | Reflex |
+| NVIDIA RTX 20 / 30 | 2060, 2070, 2080 Super, 3050, 3060 (+ laptop), 3070, 3080 | 552 to 617 | |
+| NVIDIA GTX 16 | 1660 Ti, 1660 Super | 617 | Turing |
 | NVIDIA GTX 10 and older | 1050 Ti, 1070 Ti | 576, 582 | Pascal: the 580 driver branch is its last; fewer Vulkan extensions |
-| AMD RDNA 1 to 4 | RX 5600 XT, 6600, 7700 XT, 7900 GRE, 9070 XT | 2.0.353 to 2.0.416 | FSR 4 on RDNA 4 |
+| AMD RDNA 1 to 4 | RX 5600 XT, 6600, 7700 XT, 7900 GRE, 9070 XT | 2.0.353 to 2.0.416 | |
 | AMD Polaris / Vega, old APUs | RX 580, RX 580 2048SP, Ryzen iGPUs | 2.0.279 (legacy, Vulkan 1.3.260) | AMD's legacy driver: the oldest feature set we run on |
 | AMD APU / handheld | Radeon Graphics (Ryzen Z2 A, 4600H) | 2.0.279, 2.0.353 | shared memory, "0 GB" VRAM |
 | Intel | none seen yet | | Arc and Iris Xe expected; untested |
@@ -58,7 +58,7 @@ paths run only on that hardware unless tested on purpose (`BB_VK_HIDE`, below).
 | RDNA 1-4 | `VK_EXT_attachment_feedback_loop_dynamic_state`, `VK_EXT_shader_float8` (not RDNA 4) |
 | Polaris / Vega / legacy APUs | the above, `VK_EXT_vertex_input_dynamic_state`, `VK_EXT_image_2d_view_of_3d`, `VK_KHR_maintenance5`, `VK_KHR_maintenance8`, `VK_KHR_compute_shader_derivatives`, `VK_KHR_cooperative_matrix`, `VK_EXT_shader_atomic_float2` |
 | Intel UHD 630 (gpuinfo) | `VK_EXT_extended_dynamic_state3`, `VK_KHR_maintenance5`, `VK_EXT_attachment_feedback_loop_layout`, `VK_EXT_mutable_descriptor_type`, `VK_EXT_descriptor_buffer`, `VK_KHR_fragment_shader_barycentric` |
-| Everything but NVIDIA | `VK_KHR_present_id` + `VK_NV_low_latency2` (NVIDIA boost), DLSS, NVX image handles |
+| Everything but NVIDIA | `VK_KHR_present_id` + `VK_NV_low_latency2` (NVIDIA boost), NVX image handles |
 
 The driver's age matters as much as the family: an RTX 3070 on driver 566 lacks
 `VK_KHR_maintenance8` and `VK_KHR_compute_shader_derivatives`, as a GTX 10 does (0.9.37 beta 6 log),
@@ -186,7 +186,6 @@ pays one branch and no pipeline or image exists. Rules they follow:
   and the expected resource counts. Otherwise the game's shader stays, on that hardware and profile.
 - SPIR-V patches (SSR composite, water, POM) match exact words. They match the NVIDIA profile of this
   engine (checked against the dev cache), so on other profiles they stay off and the log says so.
-- `BB_UPSCALER=none` stops camera tracking, and the effects that need the camera stay off with it.
 - With a reduced scene (internal resolution below 1080p) the passes use the reduced targets.
 - `effect-pipelines-test` builds every pass with the validation layer listening.
 

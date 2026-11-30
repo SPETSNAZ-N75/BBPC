@@ -23,8 +23,9 @@ and [shadPS4](https://github.com/shadps4-emu/shadPS4). Since then it has its own
 - **the renderer's performance work**: two-stage draw preparation on worker threads, cached render
   state, pipeline cache warm-up with a crash guard, occlusion culling, frame pacing;
 - **the PC version**: native PC menus and keyboard/mouse controls, high frame rates, widescreen,
-  HDR, DLSS, FSR 3.1/4/4.1.1, XeSS Super Resolution (Windows, docs/xess.md), frame generation,
-  trophies, online through The Hunter's Dream.
+  HDR output, sharpening (RCAS), trophies, online through The Hunter's Dream. (The temporal
+  upscaler and frame generation stack — FSR 3.1/4/4.1.1, DLSS, XeSS — was removed; rendering is
+  native, with scaled output presets kept for downscaling.)
 
 The renderer and shader recompiler are still shadPS4's at their core (`gpu/shadps4`, changes marked
 `bbport:`); the direct path replaces them step by step.
@@ -68,7 +69,7 @@ patch. It uses the Brazilian text and voice files from the player's own dump; se
 | `patches/` | the game's patches and their checks |
 | `tests/` | tests and the shader lab |
 | `tools/` | developer tools |
-| `packaging/` | the Linux package (`packaging/linux`); `default.nix` and `launcher/` are bbport's AppImage and GTK launcher, kept for NixOS (the Linux release uses `../launcher/windows/BBPC-Config`) |
+| `packaging/` | the Linux package (`packaging/linux`); `default.nix` and `launcher/` are bbport's AppImage and GTK launcher, kept for NixOS (the Linux release uses `../bbpc/ConfigTool`) |
 | `docs/` | design notes; `docs/history` keeps the notes of the projects it started from |
 
 ## Credits and licenses
@@ -86,19 +87,16 @@ BBPC is a modified version based on Lantern Engine by Awaken (https://github.com
 Also in the engine, under their own licenses: [shadPS4](https://github.com/shadps4-emu/shadPS4)'s
 video core and shader recompiler (GPL-2.0+), shadNet's client (`licenses/SHADNET-PORT.md`),
 [sirit](https://github.com/shadps4-emu/sirit), [half](https://half.sourceforge.net/),
-[FSR-Vulkan](https://github.com/FireBurn/FSR-Vulkan) and the AMD FidelityFX SDK (MIT),
 [LibAtrac9](https://github.com/Thealexbarney/LibAtrac9) (MIT), [Dear ImGui](https://github.com/ocornut/imgui)
-(MIT), NVIDIA Streamline (headers; DLSS and Reflex), cpp-httplib (MIT), wepoll (BSD), DejaVu
+(MIT), cpp-httplib (MIT), wepoll (BSD), DejaVu
 fonts and Lantern Menu SC (a Noto Sans SC subset, SIL OFL 1.1). The built-in game patches
 (`patches/Bloodborne.xml`) are BBPC's own, built from the eboot by `tools/re/game_patches.py`.
-Renderer fixes from AwesomeObserver's and deadinside28's bloodborne_pc forks and 0xCydral's FSR 4
-Vulkan path keep their GPL-2.0-or-later notices. AMD's FSR 4 DLLs and NVIDIA's DLSS files are not
-distributed here.
+Renderer fixes from AwesomeObserver's and deadinside28's bloodborne_pc forks keep their
+GPL-2.0-or-later notices.
 
 fromsoftserve contributed the optional lighting effects (GTAO, indirect lighting, contact shadows,
 PCSS, improved reflections, POM cavity, volumetric sunlight and lamp fog, point light shadows, shadow
 resolution choices, motion blur quality) and the conservative occlusion fix, from their BBFSS fork,
 and the inverse-square lamp fog option (pull request 95).
 
-RockingSisyphus found and fixed DLSS on Linux install paths with non-ASCII characters (pull request 104).
 rhkim1292 fixed lamp fog left behind by enemies' torches (pull request 98).

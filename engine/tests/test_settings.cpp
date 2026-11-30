@@ -29,7 +29,7 @@ int main() {
         ("bbport-settings-test-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     const std::string filename = temporary.string();
     const char* path = filename.c_str();
-    const char ini[] = "# launcher\nupscaler=fsr3\nkey.cross=X, Space\npad.circle=a\nshow_fps=0\n"
+    const char ini[] = "# launcher\nupscaler=off\nkey.cross=X, Space\npad.circle=a\nshow_fps=0\n"
                        "fullscreen_hint=1\n";
     { std::ofstream file(path); file << ini; assert(file.good()); }
 #ifdef _WIN32
@@ -40,59 +40,36 @@ int main() {
 
     BbSettings::Load();
     auto& s = BbSettings::Get();
-    assert(s.upscaler == BbSettings::UpscalerFsr3 && !s.show_fps && s.menu_x < 0.0f);
+    assert(s.upscaler == BbSettings::UpscalerOff && !s.show_fps && s.menu_x < 0.0f);
     assert(s.graphics_ao_quality == 0 && s.startup_ao_quality == 0);
     s.graphics_ao_quality = 1;
     assert(s.startup_ao_quality == 0);
     s.show_fps = true;
-    s.upscaler = BbSettings::UpscalerFsr411;
     s.menu_x = 0.625f;
     s.menu_y = 0.125f;
     s.fullscreen = true;
     SaveAndWait();
 
     const std::string saved = Read(path);
-    assert(saved.find("# launcher\nupscaler=fsr411\nkey.cross=X, Space\npad.circle=a\nshow_fps=1\n"
+    assert(saved.find("# launcher\nupscaler=off\nkey.cross=X, Space\npad.circle=a\nshow_fps=1\n"
                       "fullscreen_hint=1\n") == 0);
     assert(saved.find("menu_pos=0.6250,0.1250\n") != std::string::npos);
-    assert(saved.find("upscaler=fsr3") == std::string::npos);
     assert(saved.find("fullscreen=1\n") != std::string::npos);
     assert(saved.find("graphics_ao_quality=1\n") != std::string::npos);
 
     s.menu_x = -1.0f;
     s.menu_y = -1.0f;
     BbSettings::Load();
-    assert(s.menu_x == 0.625f && s.menu_y == 0.125f && s.upscaler == BbSettings::UpscalerFsr411);
+    assert(s.menu_x == 0.625f && s.menu_y == 0.125f && s.upscaler == BbSettings::UpscalerOff);
     assert(s.graphics_ao_quality == 1 && s.startup_ao_quality == 1);
     s.graphics_ao_quality = 0;
     assert(s.startup_ao_quality == 1);
     s.graphics_ao_quality = 1;
-    s.upscaler = BbSettings::UpscalerDlss;
     SaveAndWait();
-    assert(Read(path).find("upscaler=dlss\n") != std::string::npos);
     assert(Read(path).find("key.cross=X, Space\n") != std::string::npos);
-    BbSettings::ConfigureUpscalerSupport(false, false, false);
-    assert(s.upscaler == BbSettings::UpscalerFsr3 && !s.dlss_supported);
-    s.upscaler = BbSettings::UpscalerDlss;
-    BbSettings::ConfigureUpscalerSupport(false, false, true);
-    assert(s.upscaler == BbSettings::UpscalerDlss && s.dlss_supported);
-    s.upscaler = BbSettings::UpscalerXess;
-    SaveAndWait();
-    assert(Read(path).find("upscaler=xess\n") != std::string::npos);
-    s.upscaler = BbSettings::UpscalerOff;
+    // An old ini's upscaler line (fsr3/dlss/xess) reads as off and saves back off.
     BbSettings::Load();
-    assert(s.upscaler == BbSettings::UpscalerXess);
-    BbSettings::ConfigureUpscalerSupport(false, false, false);
-    assert(s.upscaler == BbSettings::UpscalerFsr3 && !s.xess_supported);
-    s.upscaler = BbSettings::UpscalerXess;
-    BbSettings::ConfigureUpscalerSupport(false, false, false, false, false, true);
-    assert(s.upscaler == BbSettings::UpscalerXess && s.xess_supported);
-    s.upscaler = BbSettings::UpscalerFsr411;
-    BbSettings::ConfigureUpscalerSupport(true, false, false);
-    assert(s.upscaler == BbSettings::UpscalerFsr4);
-    s.upscaler = BbSettings::UpscalerFsr411;
-    BbSettings::ConfigureUpscalerSupport(false, false, false);
-    assert(s.upscaler == BbSettings::UpscalerFsr3);
+    assert(s.upscaler == BbSettings::UpscalerOff);
     s.camera_controls = true;
     s.camera_fov_scale = 1.25f;
     s.camera_distance_scale = 0.80f;
@@ -306,101 +283,11 @@ int main() {
     assert(Read(path).find("hdr_compare") == std::string::npos);
     s.hdr_compare = false;
     s.hdr_display_peak = 0.0f;
-    {
-        std::ofstream file(path);
-        file << "dlss_preset=e\ndlss_mip_bias=0\noptiscaler_compat=0\noptiscaler_sync_submit=1\n";
-    }
+    // The upscaler and frame-generation keys of an old ini are no longer read: they never
+    // come back, and the fields stay at their Off defaults.
+    { std::ofstream file(path); file << "frame_gen=fsr4\ndlss_preset=k\nreflex=boost\n"; }
     BbSettings::Load();
-    assert(s.dlss_preset == BbSettings::DlssPresetAuto && !s.dlss_mip_bias && !s.optiscaler_compat &&
-           s.optiscaler_sync_submit == BbSettings::OptiSubmitOn);
-    assert(!s.startup_optiscaler.compat && s.startup_optiscaler.sync_submit == BbSettings::OptiSubmitOn);
-    s.dlss_preset = BbSettings::DlssPresetDefault;
-    s.optiscaler_compat = true;
-    s.optiscaler_sync_submit = BbSettings::OptiSubmitAuto;
-    SaveAndWait();
-    {
-        const std::string text = Read(path);
-        assert(text.find("dlss_preset=default\n") != std::string::npos);
-        assert(text.find("dlss_mip_bias=0\n") != std::string::npos);
-        assert(text.find("optiscaler_compat=1\n") != std::string::npos);
-        assert(text.find("optiscaler_sync_submit=auto\n") != std::string::npos);
-    }
-    assert(!s.startup_optiscaler.compat);
-#ifdef _WIN32
-    _putenv_s("BB_DLSS_PRESET", "K");
-#else
-    setenv("BB_DLSS_PRESET", "K", 1);
-#endif
-    BbSettings::Load();
-    assert(s.dlss_preset == BbSettings::DlssPresetK && s.optiscaler_compat && s.startup_optiscaler.compat);
-#ifdef _WIN32
-    _putenv_s("BB_DLSS_PRESET", "");
-#else
-    unsetenv("BB_DLSS_PRESET");
-#endif
-    assert(BbSettings::DlssPresetFromText("m") == 13 && std::string(BbSettings::DlssPresetText(13)) == "m");
-    assert(std::string(BbSettings::DlssPresetText(BbSettings::DlssPresetDefault)) == "default");
-    assert(BbSettings::DlssPresetFromText("a") == BbSettings::DlssPresetK);
-    assert(BbSettings::DlssPresetFromText("h") == BbSettings::DlssPresetK);
-    assert(BbSettings::DlssPresetFromText("j") == 10 && BbSettings::DlssPresetFromText("f") == BbSettings::DlssPresetAuto);
-    assert(BbSettings::DlssPresetFromText("E") == BbSettings::DlssPresetAuto);
-    assert(BbSettings::DlssPresetFromText("l") == BbSettings::DlssPresetL);
-    {
-        std::ofstream file(path);
-        file << "frame_gen=dlss\nframe_gen_frames=9\nreflex=boost\npreset=5\nrender_scale=1.3\n"
-                "mip_bias=-5\ndlss_auto_exposure=1\n";
-    }
-    BbSettings::Load();
-    assert(s.frame_gen == BbSettings::FrameGenDlss && s.startup_frame_gen == BbSettings::FrameGenDlss);
-    assert(s.frame_gen_frames == BbSettings::FrameGenFramesMax && s.reflex == BbSettings::ReflexBoost);
-    assert(s.preset == BbSettings::PresetCustom && s.render_scale == 1.3f && s.dlss_auto_exposure);
-    assert(s.mip_bias == BbSettings::MipBiasMin);
-    assert(BbSettings::PresetScale(BbSettings::PresetCustom) == 1.3f);
-    assert(BbSettings::ModelPreset(BbSettings::PresetCustom) == BbSettings::Quality);
-    assert(BbSettings::ModelPreset(BbSettings::Performance) == BbSettings::Performance);
-    s.render_scale = 1.1f;
-    assert(BbSettings::ModelPreset(BbSettings::PresetCustom) == BbSettings::NativeAA);
-    SaveAndWait();
-    {
-        const std::string text = Read(path);
-        assert(text.find("frame_gen=dlss\n") != std::string::npos);
-        assert(text.find("frame_gen_frames=5\n") != std::string::npos);
-        assert(text.find("reflex=boost\n") != std::string::npos);
-        assert(text.find("render_scale=1.10\n") != std::string::npos);
-        assert(text.find("mip_bias=-2.00\n") != std::string::npos);
-        assert(text.find("dlss_auto_exposure=1\n") != std::string::npos);
-    }
-    { std::ofstream file(path); file << "frame_gen=fsr3\nreflex=sometimes\nrender_scale=9\n"; }
-    BbSettings::Load();
-    assert(s.frame_gen == BbSettings::FrameGenFsr3 && s.reflex == BbSettings::ReflexOn &&
-           s.render_scale == BbSettings::RenderScaleMax);
-    { std::ofstream file(path); file << "frame_gen=fsr\n"; }
-    BbSettings::Load();
-    assert(s.frame_gen == BbSettings::FrameGenFsr && s.startup_frame_gen == BbSettings::FrameGenFsr);
-    SaveAndWait();
-    assert(Read(path).find("frame_gen=fsr\n") != std::string::npos);
-    s.fsr_fg_running = false;
-    s.fsr_fg_problem = "amd_fidelityfx_framegeneration_vk.dll or the FSR SDK loader is missing from fsr_sdk";
-    s.frame_gen_active = false;
-    s.sharpen = !s.sharpen.load();
-    SaveAndWait();
-    assert(Read(path).find("frame_gen=fsr\n") != std::string::npos);
-    BbSettings::Load();
-    assert(s.frame_gen == BbSettings::FrameGenFsr && s.startup_frame_gen == BbSettings::FrameGenFsr);
-    s.fsr_fg_problem = nullptr;
-    assert(!BbSettings::FrameGenNeedsRestart(BbSettings::FrameGenFsr, BbSettings::FrameGenFsr, false));
-    assert(!BbSettings::FrameGenNeedsRestart(BbSettings::FrameGenFsr3, BbSettings::FrameGenFsr, false));
-    assert(BbSettings::FrameGenNeedsRestart(BbSettings::FrameGenFsr, BbSettings::FrameGenOff, false));
-    assert(BbSettings::FrameGenNeedsRestart(BbSettings::FrameGenFsr, BbSettings::FrameGenFsr3, false));
-    assert(BbSettings::FrameGenNeedsRestart(BbSettings::FrameGenDlss, BbSettings::FrameGenOff, false));
-    assert(!BbSettings::FrameGenNeedsRestart(BbSettings::FrameGenOff, BbSettings::FrameGenDlss, false));
-    assert(!BbSettings::FrameGenNeedsRestart(BbSettings::FrameGenFsr3, BbSettings::FrameGenOff, false));
-    assert(!BbSettings::FrameGenNeedsRestart(BbSettings::FrameGenFsr, BbSettings::FrameGenFsr, true));
-    assert(BbSettings::FrameGenNeedsRestart(BbSettings::FrameGenOff, BbSettings::FrameGenFsr, true));
-    assert(BbSettings::FrameGenNeedsRestart(BbSettings::FrameGenFsr3, BbSettings::FrameGenFsr, true));
-    { std::ofstream file(path); file << "frame_gen=fsr4\n"; }
-    BbSettings::Load();
-    assert(s.frame_gen == BbSettings::FrameGenOff);
+    assert(s.upscaler == BbSettings::UpscalerOff && s.reflex == BbSettings::ReflexOff);
     std::filesystem::remove(temporary);
     std::puts("PASS: settings save keeps other keys, menu position");
 }
