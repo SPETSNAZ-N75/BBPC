@@ -325,8 +325,6 @@ void Set(Values& v, const std::string& key, const std::string& value) {
         v.cheat_gun_range = CheatChoice(key, value, CheatGunRanges, "off, 150, 200 or 300");
     } else if (key == "cheat_echo_multiplier") {
         v.cheat_echo_multiplier = CheatChoice(key, value, CheatEchoMultipliers, "1, 2, 5 or 10");
-    } else if (key == "resolution_scale") {
-        v.resolution_scale = value.empty() ? 1.0f : Clamp(std::isfinite(f) ? f : 1.0f, 0.25f, 1.0f);
     } else if (key == "output_res") {
         int w = 0, h = 0;
         char tail = 0;
@@ -937,7 +935,6 @@ void Load() {
     }
     v.startup_model_lod = v.model_lod;
     v.startup_output_res = v.output_res;
-    v.startup_resolution_scale = v.resolution_scale;
     v.startup_live_resolution = v.live_resolution;
     v.startup_hdr = v.hdr;
     LoadBaseline(file);
@@ -955,13 +952,11 @@ int RenderPreset() {
 bool ResolutionNeedsRestart() {
     const auto& v = Get();
     const char* size = std::getenv("BB_RENDER_RES");
-    const bool patched = (size && size[0]) || v.startup_output_res != OutputDefault ||
-                         v.startup_resolution_scale < 0.999f;
+    const bool patched = (size && size[0]) || v.startup_output_res != OutputDefault;
     const bool output_changed = v.output_res != v.startup_output_res;
-    const bool scale_changed = std::abs(v.resolution_scale - v.startup_resolution_scale) > 0.001f;
-    // At 1080p and 100% the output change is the live path; a rendering scale always needs the
-    // startup patch, and a patched session keeps its startup output and size until the restart.
-    return patched ? output_changed || scale_changed : scale_changed;
+    // At 1080p the output change is the live path; a patched session keeps its startup output
+    // and size until the restart.
+    return patched && output_changed;
 }
 
 namespace {
@@ -1071,7 +1066,6 @@ KeyList CurrentKeys() {
     put("output_res", v.output_res == OutputAuto ? std::string("auto")
                                                   : std::to_string(OutputWidth(v.output_res)) + "x" +
                                                         std::to_string(OutputHeight(v.output_res)));
-    put("resolution_scale", fixed(v.resolution_scale, 2));
     put("live_resolution", v.live_resolution < 0 ? "auto" : flag(v.live_resolution != 0));
     if (v.menu_x >= 0.0f && v.menu_y >= 0.0f) {
         put("menu_pos", fixed(v.menu_x, 4) + "," + fixed(v.menu_y, 4));

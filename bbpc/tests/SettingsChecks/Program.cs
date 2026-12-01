@@ -300,24 +300,15 @@ static void PadSplitChecks()
 
 static void IniChecks(string folder)
 {
-    Require(Choices.ResolutionScale("1.00") == 1.00, "A 1.00 scale is 100 percent");
-    Require(Choices.ResolutionScale("0.50") == 0.50, "A 0.50 scale is half");
-    Require(Choices.ResolutionScale("0.01") == Choices.ResolutionScaleMin, "A scale below the minimum is clamped");
-    Require(Choices.ResolutionScale("9.00") == Choices.ResolutionScaleMax, "A scale above the maximum is clamped");
-    Require(Choices.ResolutionScale("lots") == Choices.ResolutionScaleMax, "A scale that is not a number is 100 percent");
-    Require(Choices.ResolutionScaleText(0.5) == "0.50", "The scale is written with two decimals");
-    Require(Choices.ResolutionScalePercent(0.5) == 50, "Half is 50 percent");
-    Require(Choices.RenderSize(3840, 2160, 0.5) == (1920, 1080), "Half of 4K is 1080p");
-
     Directory.CreateDirectory(folder);
     var file = Path.Combine(folder, "BBPC.ini");
-    const string original = "# mine\nresolution_scale=0.85\nlauncher_only=kept\n";
+    const string original = "# mine\ntest_value=0.85\nlauncher_only=kept\n";
     File.WriteAllText(file, original);
 
     var ini = new IniFile(file);
     ini.Load();
-    Require(ini.LastRead == TextState.Read && ini.Get("resolution_scale") == "0.85", "The ini at the given path is read");
-    ini.Set("resolution_scale", "0.80");
+    Require(ini.LastRead == TextState.Read && ini.Get("test_value") == "0.85", "The ini at the given path is read");
+    ini.Set("test_value", "0.80");
     using (new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.None))
     {
         Require(Throws<SettingsUnreadableException>(() => ini.Save()), "A save over a file that cannot be read tells the user");
@@ -325,11 +316,11 @@ static void IniChecks(string folder)
     }
     Require(File.ReadAllText(file) == original, "A file that cannot be read during a save keeps its content");
     Require(Leftovers(folder) == 0, "A refused save leaves no temporary file");
-    Require(ini.Get("resolution_scale") == "0.80", "A refused save keeps the change in the launcher");
+    Require(ini.Get("test_value") == "0.80", "A refused save keeps the change in the launcher");
 
     Require(ini.Save() == SaveOutcome.Written, "Once readable, the save goes through");
     var saved = File.ReadAllText(file);
-    Require(saved.Contains("\nresolution_scale=0.80\n") && saved.Contains("\nlauncher_only=kept\n") && saved.StartsWith("# mine\n"), "The kept change is written with the other keys and the comment");
+    Require(saved.Contains("\ntest_value=0.80\n") && saved.Contains("\nlauncher_only=kept\n") && saved.StartsWith("# mine\n"), "The kept change is written with the other keys and the comment");
     Require(File.ReadAllText(SettingsText.BackupOf(file)) == original, "The previous content is kept as BBPC.ini.bak");
     Require(!saved.StartsWith('\uFEFF') && File.ReadAllBytes(file)[0] == (byte)'#', "The file is UTF-8 without a byte order mark");
     Require(Leftovers(folder) == 0, "A save leaves no temporary file");
@@ -342,7 +333,7 @@ static void IniChecks(string folder)
     Require(unreadable.Save() == SaveOutcome.Written, "A save after an unreadable load reads the file again");
     var merged = new IniFile(file);
     merged.Load();
-    Require(merged.Get("resolution_scale") == "0.80" && merged.Get("sharpen") == "0" && merged.Get("launcher_only") == "kept", "Defaults from the unreadable load do not replace what the file holds");
+    Require(merged.Get("test_value") == "0.80" && merged.Get("sharpen") == "0" && merged.Get("launcher_only") == "kept", "Defaults from the unreadable load do not replace what the file holds");
 
     var linked = Path.Combine(folder, "linked.ini");
     var otherName = Path.Combine(folder, "linked-other-name.ini");
@@ -361,29 +352,29 @@ static void IniChecks(string folder)
         Console.WriteLine("SKIPPED: replace check (no hard links here)");
     }
 
-    var scaleFile = Path.Combine(folder, "resolution-scale.ini");
-    File.WriteAllText(scaleFile, "resolution_scale=1.00\nsharpness=0.5\n");
-    var launcherIni = new IniFile(scaleFile);
+    var reloadFile = Path.Combine(folder, "reload.ini");
+    File.WriteAllText(reloadFile, "test_value=1.00\nsharpness=0.5\n");
+    var launcherIni = new IniFile(reloadFile);
     launcherIni.Load();
     Require(!launcherIni.ReloadIfChanged(), "An ini nobody else wrote is not reloaded");
-    launcherIni.Set("resolution_scale", "0.75");
+    launcherIni.Set("test_value", "0.75");
     launcherIni.Save();
-    Require(File.ReadAllText(scaleFile).Contains("resolution_scale=0.75\n"), "The launcher's resolution scale is in BBPC.ini before the game starts");
+    Require(File.ReadAllText(reloadFile).Contains("test_value=0.75\n"), "The launcher's setting is in BBPC.ini before the game starts");
     Require(!launcherIni.ReloadIfChanged(), "The launcher's own save is not taken for an outside change");
-    var engineStart = new IniFile(scaleFile);
+    var engineStart = new IniFile(reloadFile);
     engineStart.Load();
-    Require(engineStart.Get("resolution_scale") == "0.75", "The game reads the resolution scale at its first start");
-    File.WriteAllText(scaleFile, File.ReadAllText(scaleFile).Replace("sharpness=0.5\n", "sharpness=0.7\n"));
-    Require(launcherIni.ReloadIfChanged() && launcherIni.Get("sharpness") == "0.7" && launcherIni.Get("resolution_scale") == "0.75",
-        "A game write of another key keeps the resolution scale");
-    File.WriteAllText(scaleFile, File.ReadAllText(scaleFile).Replace("resolution_scale=0.75\n", "resolution_scale=0.50\n"));
-    Require(launcherIni.ReloadIfChanged() && launcherIni.Get("resolution_scale") == "0.50", "A scale chosen in game shows in the launcher");
-    launcherIni.Set("resolution_scale", "0.75");
-    File.WriteAllText(scaleFile, File.ReadAllText(scaleFile).Replace("sharpness=0.7\n", "sharpness=0.5\n"));
+    Require(engineStart.Get("test_value") == "0.75", "The game reads the setting at its first start");
+    File.WriteAllText(reloadFile, File.ReadAllText(reloadFile).Replace("sharpness=0.5\n", "sharpness=0.7\n"));
+    Require(launcherIni.ReloadIfChanged() && launcherIni.Get("sharpness") == "0.7" && launcherIni.Get("test_value") == "0.75",
+        "A game write of another key keeps the launcher's setting");
+    File.WriteAllText(reloadFile, File.ReadAllText(reloadFile).Replace("test_value=0.75\n", "test_value=0.50\n"));
+    Require(launcherIni.ReloadIfChanged() && launcherIni.Get("test_value") == "0.50", "A setting chosen in game shows in the launcher");
+    launcherIni.Set("test_value", "0.75");
+    File.WriteAllText(reloadFile, File.ReadAllText(reloadFile).Replace("sharpness=0.7\n", "sharpness=0.5\n"));
     launcherIni.ReloadIfChanged();
-    Require(launcherIni.Get("resolution_scale") == "0.75" && launcherIni.Get("sharpness") == "0.5", "A reload keeps the launcher's unsaved choice");
+    Require(launcherIni.Get("test_value") == "0.75" && launcherIni.Get("sharpness") == "0.5", "A reload keeps the launcher's unsaved choice");
     launcherIni.Save();
-    Require(File.ReadAllText(scaleFile).Contains("resolution_scale=0.75\n"), "The kept choice is saved over the game's value");
+    Require(File.ReadAllText(reloadFile).Contains("test_value=0.75\n"), "The kept choice is saved over the game's value");
 
     var absent = new IniFile(Path.Combine(folder, "absent", "BBPC.ini"));
     absent.Load();
@@ -514,7 +505,7 @@ static int IniStress(string engineWriter, int cycles)
                 Interlocked.Increment(ref readerAbsent);
             else if (read.State == TextState.Unreadable)
                 Interlocked.Increment(ref readerFailures);
-            else if (!read.Text.Contains("\nlauncher_only=kept\n") || !read.Text.Contains("\nresolution_scale="))
+            else if (!read.Text.Contains("\nlauncher_only=kept\n") || !read.Text.Contains("\ntest_value="))
                 Interlocked.Increment(ref readerLost);
         }
     });

@@ -238,22 +238,14 @@ def read_settings(path):
     return settings
 
 
-def resolution_scale(settings):
-    """The scene's share of the output resolution (BBPC.ini resolution_scale, 0.25..1.00)."""
-    try: scale=float(settings.get('resolution_scale','1.00') or 1.00)
-    except ValueError: return 1.0
-    return max(0.25,min(1.0,scale))
-
-
 def render_size(settings,override=''):
-    """The scene size: output_res times resolution_scale, or None at native 1080p."""
+    """The scene size: output_res, or None at native 1080p."""
     if override:
         w,h=(int(v) for v in override.lower().split('x'))
         return (w,h)
     out=output_size(settings)
-    scale=resolution_scale(settings)
-    if scale>=0.999 and out==OUTPUT_SIZE: return None
-    return tuple(max(4,round(v*scale/4)*4) for v in out)
+    if out==OUTPUT_SIZE: return None
+    return out
 
 
 def output_size(settings):
@@ -270,8 +262,8 @@ def output_size(settings):
 
 
 def scaled_sizes(settings):
-    """(render, output) when the output is not native 1080p or resolution_scale reduces the scene;
-    the presenter fills the output. None at 1080p and 100%."""
+    """(render, output) when the output is not native 1080p; the presenter fills the output.
+    None at 1080p."""
     out=output_size(settings)
     render=render_size(settings)
     if render is None: return None
@@ -696,8 +688,7 @@ def main():
     p.add_argument('--out',type=Path,default=Path(__file__).resolve().parent.parent/'out')
     p.add_argument('--settings',type=Path,default=Path(__file__).resolve().parent.parent/'BBPC.ini')
     p.add_argument('--game-dir',type=Path,default=Path(os.environ.get('BB_GAME_DIR','../CUSA03173')))
-    p.add_argument('--render-res',default='',help='render resolution WxH (overrides resolution_scale)')
-    p.add_argument('--print-preset-size',action='store_true',help='print the selected preset size, if reduced')
+    p.add_argument('--render-res',default='',help='render resolution WxH for the startup patch')
     p.add_argument('--output-res',default='',help='output resolution WxH (the upscaler\'s; the UI stays 1920x1080)')
     p.add_argument('--print-scaled',action='store_true',
                    help='print "RENDER OUTPUT" (WxH) when BBPC.ini selects an output other than 1080p')
@@ -710,15 +701,6 @@ def main():
     if a.print_scaled:
         sizes=scaled_sizes(read_settings(a.settings))
         if sizes: print(f'{sizes[0][0]}x{sizes[0][1]} {sizes[1][0]}x{sizes[1][1]}')
-        return
-    if a.print_preset_size:
-        settings=read_settings(a.settings)
-        if 'BB_UPSCALER' in os.environ:
-            settings['upscaler']='fsr3' if os.environ['BB_UPSCALER']=='fsr3' else 'off'
-        if 'BB_UPSCALE_PRESET' in os.environ:
-            settings['preset']=os.environ['BB_UPSCALE_PRESET']
-        size=render_size(settings)
-        if size: print(f'{size[0]}x{size[1]}')
         return
     preset=FPS_PRESETS[a.fps] if a.fps in FPS_PRESETS else [SCALED_BASE,'Sprint Fix (High FPS)']
     if os.environ.get('LANTERN_FRAMERATE_FROM_ENGINE')=='1':

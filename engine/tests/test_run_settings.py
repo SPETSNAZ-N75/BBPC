@@ -77,11 +77,6 @@ class RestartResolutionTests(unittest.TestCase):
         self.assertEqual([row['BB_OUTPUT_RES'] for row in rows], ['1280x720', '1280x720', None])
         self.assertEqual([row['BB_AUTO_RENDER_RES'] for row in rows], ['1', '1', None])
 
-    def test_rendering_scale_patches_the_scene_and_forces_startup(self):
-        rows = self.run_restarts(live=True, ini_extra='resolution_scale=0.50\n')
-        self.assertEqual(rows[0]['BB_RENDER_RES'], '640x360')
-        self.assertEqual(rows[0]['BB_OUTPUT_RES'], '1280x720')
-
     def test_live_resolution_keeps_guest_sizes_native(self):
         rows = self.run_restarts(live=True)
         self.assertTrue(all(row['BB_RENDER_RES'] is None for row in rows))

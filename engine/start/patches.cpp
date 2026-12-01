@@ -421,23 +421,14 @@ int Round(double v) {
     return int(std::nearbyint(v));
 }
 
-std::optional<Size> RenderSize(const std::map<std::string, std::string>& settings,
-                               const std::string& override_size, Size out) {
+std::optional<Size> RenderSize(const std::string& override_size, Size out) {
     if (!override_size.empty()) {
         const auto size = ParseSize(override_size);
         if (!size) throw Error("invalid render resolution " + override_size);
         return size;
     }
-    double scale = 1.0;
-    if (const std::string text = Setting(settings, "resolution_scale").value_or(""); !text.empty()) {
-        char* end = nullptr;
-        const double value = std::strtod(text.c_str(), &end);
-        if (end && *end == '\0' && std::isfinite(value)) scale = value;
-    }
-    scale = std::clamp(scale, 0.25, 1.0);
-    if (scale >= 0.999 && out == kOutput) return std::nullopt;
-    return Size{std::max(4, Round(double(out.w) * scale / 4) * 4),
-                std::max(4, Round(double(out.h) * scale / 4) * 4)};
+    if (out == kOutput) return std::nullopt;
+    return out;
 }
 
 Size OutputSize(const std::map<std::string, std::string>& settings) {
@@ -862,7 +853,7 @@ PatchResult CompilePatches(const PatchRequest& request) {
         if (!parsed) throw Error("invalid output resolution " + request.output_res);
         out = *parsed;
     }
-    const std::optional<Size> size = RenderSize(settings, request.render_res, out);
+    const std::optional<Size> size = RenderSize(request.render_res, out);
     const Size ui = size ? UiSize(settings, out) : kOutput;
     if (size) {
         const Writes resolution = ResolutionWrites(xml, *size, app_version, segments, ui);

@@ -56,7 +56,7 @@ namespace BloodborneLauncher.Core
                        L.T("RAM plus page file). A game left running in the background holds it: end bb-probe.exe in Task Manager ") +
                        L.T("(Details) or restart the PC. Otherwise set the page file to System managed size (Windows Settings › System › About › ") +
                        L.T("Advanced system settings › Performance Settings › Advanced › Virtual memory › Change), close other ") +
-                       L.T("programs, or turn Live resolution On (Display) or choose a lower render resolution scale or output resolution: a scene up to 1080p needs about 4 GB less.");
+                       L.T("programs, or turn Live resolution On (Display) or choose a lower output resolution: a scene up to 1080p needs about 4 GB less.");
             // The game's first files missing from /app0: an incomplete game folder or a mod's.
             if (Has("gxshader.shaderbnd.dcx) -> not found") || Has("systex.tpf.dcx) -> not found"))
                 return L.T("The game's own files are missing (dvdroot_ps4\\shader, dvdroot_ps4\\other): the game folder is incomplete. ") +
@@ -75,7 +75,7 @@ namespace BloodborneLauncher.Core
                        L.T("(a resolution patch above 1080p, for example). Turn it off and choose the resolution in Display → Output resolution instead.");
             // Out of video memory first: a device lost often follows it in the same log.
             if (Has("ErrorOutOfDeviceMemory") || Has("ErrorOutOfHostMemory"))
-                return L.T("The graphics card ran out of video memory. A lower output resolution or render resolution scale (Display), ") +
+                return L.T("The graphics card ran out of video memory. A lower output resolution (Display), ") +
                        L.T("fewer texture or model mods, and closing other programs (browsers, recorders) leave it more room; ") +
                        L.T("keep \"Use more VRAM for textures\" off on cards with 4-6 GB.");
             if (tail.Any(DeviceLost))
@@ -182,8 +182,8 @@ namespace BloodborneLauncher.Core
             text.AppendLine(L.F($"Exit code 0x{EngineCode(tail, code):X}: {Explain(code)}"));
             text.AppendLine(L.F($"{hw.Summary}, {hw.RamBytes >> 30} GB RAM, Windows {Environment.OSVersion.Version}"));
             if (RamTrend() is { } ram) text.AppendLine(ram);
-            text.AppendLine(L.F($"Resolution scale {ini.Get("resolution_scale")}, output {ini.Get("output_res")}, ") +
-                            L.F($"FPS {s.Str("fps_mode")}, live resolution {ini.Get("live_resolution")}, mods {(s.Bool("mods_enabled") ? "on" : "off")}"));
+            text.AppendLine(L.F($"Output {ini.Get("output_res")}, FPS {s.Str("fps_mode")}, ") +
+                            L.F($"live resolution {ini.Get("live_resolution")}, mods {(s.Bool("mods_enabled") ? "on" : "off")}"));
             text.AppendLine(L.T("Experimental: ") + string.Join(", ", Experimental.Select(k => $"{k[4..].Replace('_', ' ')} {(s.Bool(k) ? "on" : "off")}")));
             text.AppendLine();
             text.AppendLine(L.F($"Last {logLines} lines of logs\\last_session.log (repeats folded):"));

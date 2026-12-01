@@ -3,7 +3,7 @@ using System.IO;
 namespace BloodborneLauncher.Core
 {
     /// <summary>
-    /// BBPC.ini: the port's own settings (resolution scale, controls, ...), also edited by the
+    /// BBPC.ini: the port's own settings (output resolution, controls, ...), also edited by the
     /// in-game menu. The edited keys are rewritten in place, missing ones
     /// appended, comments and unknown keys kept, and a key set to null is removed (a control
     /// binding back to its default).
@@ -12,7 +12,6 @@ namespace BloodborneLauncher.Core
     {
         public static readonly (string Key, string Value)[] Defaults =
         {
-            ("resolution_scale", "1.00"),
             ("sharpen", "1"),
             ("sharpness", "0.50"),
             ("show_fps", "1"),

@@ -21,7 +21,7 @@ namespace BloodborneLauncher.Core
 
         private static readonly string[] IniKeys =
         {
-            "resolution_scale", "sharpen", "sharpness", "show_fps", "show_fps_rate", "show_fps_frame_time", "live_resolution", "model_lod",
+            "sharpen", "sharpness", "show_fps", "show_fps_rate", "show_fps_frame_time", "live_resolution", "model_lod",
             "jitter", "reactive", "widescreen", "pc_controls", "camera_controls", "graphics_controls",
             "change_appearance", "rebirth", "skip_intro",
         };

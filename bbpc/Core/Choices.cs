@@ -56,44 +56,6 @@ namespace BloodborneLauncher.Core
                 : (1920, 1080);
         }
 
-        /// <summary>resolution_scale: the fraction of the output resolution the game renders at
-        /// (1.00 renders at the output, 0.50 at half width and height) and presents at the output.</summary>
-        public const double ResolutionScaleMin = 0.25;
-        public const double ResolutionScaleMax = 1.00;
-
-        public static double ResolutionScale(string text)
-        {
-            var v = double.TryParse(text,
-                System.Globalization.NumberStyles.Float,
-                System.Globalization.CultureInfo.InvariantCulture, out var parsed)
-                ? parsed : ResolutionScaleMax;
-            return Math.Clamp(v, ResolutionScaleMin, ResolutionScaleMax);
-        }
-
-        public static string ResolutionScaleText(double scale) =>
-            Math.Clamp(scale, ResolutionScaleMin, ResolutionScaleMax)
-                .ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
-
-        public static int ResolutionScalePercent(double scale) =>
-            (int)Math.Round(ResolutionScale(ResolutionScaleText(scale)) * 100.0);
-
-        /// <summary>The resolution scale drop-down: 5% steps from the minimum to the output size.</summary>
-        public static readonly Choice[] ResolutionScales =
-        {
-            new("25%", "0.25"), new("30%", "0.30"), new("35%", "0.35"), new("40%", "0.40"),
-            new("45%", "0.45"), new("50%", "0.50"), new("55%", "0.55"), new("60%", "0.60"),
-            new("65%", "0.65"), new("70%", "0.70"), new("75%", "0.75"), new("80%", "0.80"),
-            new("85%", "0.85"), new("90%", "0.90"), new("95%", "0.95"), new("100%", "1.00"),
-        };
-
-        public static (int W, int H) RenderSize(int outputW, int outputH, double scale)
-        {
-            scale = ResolutionScale(ResolutionScaleText(scale));
-            var w = (int)Math.Round(outputW * scale);
-            var h = (int)Math.Round(outputH * scale);
-            return (Math.Max(1, w), Math.Max(1, h));
-        }
-
         // Chromatic aberration, depth of field, motion blur and the game's own anti-aliasing start off:
         // the picture is clearer without them (players' advice).
         public static readonly Effect[] Effects =

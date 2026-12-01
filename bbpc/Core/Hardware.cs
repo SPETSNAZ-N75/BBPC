@@ -6,7 +6,7 @@ namespace BloodborneLauncher.Core
 {
     /// <summary>
     /// What this PC has (GPU and its memory, CPU, RAM, the main display) and the settings that
-    /// suit it: output resolution, render resolution scale, frame rate cap and motion vectors.
+    /// suit it: output resolution, frame rate cap and motion vectors.
     /// The GPU comes from the display adapters' registry keys (the one with the most memory, so
     /// the discrete card on a laptop), the display from its current mode.
     /// </summary>
@@ -325,9 +325,9 @@ namespace BloodborneLauncher.Core
             new(L.T("Balanced (recommended)"), StyleBalanced,
                 L.T("A good picture at a steady frame rate, picked for your graphics card and screen. The best start if you are not sure.")),
             new(L.T("Smoother"), StyleSmooth,
-                L.T("A higher frame rate (90 or 120 FPS when your screen and processor can show it) for a slightly softer picture: the game renders at a lower resolution scale and the picture is scaled to your screen.")),
+                L.T("A higher frame rate (90 or 120 FPS when your screen and processor can show it) where the game can hold it.")),
             new(L.T("Maximum FPS"), StyleFps,
-                L.T("As many frames as possible: the game renders well below your screen's resolution, with less model detail and the extras off, up to what your screen can show. For weaker PCs or fast screens; the picture is softer.")),
+                L.T("As many frames as possible: less model detail and the extras off, up to what your screen can show. For weaker PCs or fast screens; the picture is softer.")),
         };
 
         /// <summary>What would change to suit this PC; empty when the settings already do. With a
@@ -357,36 +357,6 @@ namespace BloodborneLauncher.Core
                 : tier == Tier.Weak && ScreenHeight > 1080 ? "1920x1080"
                 : Choices.OutputResolutions.Select(c => c.Value).FirstOrDefault(v => v == $"{ScreenWidth}x{ScreenHeight}") ?? "auto";
             Ini(L.T("Output resolution"), "output_res", output, Choices.OutputResolutions, "1920x1080");
-
-            // How far below the output the game renders (resolution_scale): more for bigger outputs
-            // and smaller GPUs.
-            var height = Choices.OutputSize(output).H;
-            var scale = (height, tier) switch
-            {
-                (<= 720, Tier.Weak) => 0.50,
-                (<= 1080, Tier.Weak) => 0.55,
-                (_, Tier.Weak) => 0.50,
-                (<= 720, Tier.Low) => 0.75,
-                (<= 720, _) => 1.00,
-                (<= 1080, Tier.High) => 1.00,
-                (<= 1080, Tier.Mid) => 0.85,
-                (<= 1080, _) => 0.75,
-                (<= 1440, Tier.High) => 0.85,
-                (<= 1440, Tier.Mid) => 0.75,
-                (<= 1440, _) => 0.65,
-                (_, Tier.High) => 0.75,
-                (_, Tier.Mid) => 0.65,
-                _ => 0.50,
-            };
-            scale = style switch
-            {
-                StyleQuality => Math.Min(Choices.ResolutionScaleMax, scale + 0.15),
-                StyleSmooth => Math.Max(Choices.ResolutionScaleMin, scale - 0.10),
-                StyleFps => Math.Max(Choices.ResolutionScaleMin, scale - 0.20),
-                _ => scale,
-            };
-            scale = Math.Clamp(Math.Round(scale, 2), Choices.ResolutionScaleMin, Choices.ResolutionScaleMax);
-            Ini(L.T("Resolution scale"), "resolution_scale", Choices.ResolutionScaleText(scale), fallback: "1.00");
 
             // 120 needs a fast display, a mid or better GPU and a CPU with 12+ threads (the game's
             // render thread is the limit); 60 otherwise.

@@ -345,11 +345,11 @@ def main():
             for key in ('BB_RENDER_RES', 'BB_OUTPUT_RES', 'BB_AUTO_RENDER_RES'):
                 os.environ.pop(key, None)
         fps = configure_frame_rate(os.environ)
-        scaled_render = scaled_output = None
+        scaled_output = None
         if not os.environ.get('BB_RENDER_RES'):
             sizes = run([PYTHON, SCRIPTS / 'patches.py', '--print-scaled', '--settings', config], capture=True, check=False)
             if sizes and len(sizes.split()) == 2:
-                scaled_render, scaled_output = sizes.split()
+                _, scaled_output = sizes.split()
         live = '0'
         if scaled_output:
             live = os.environ.get('BB_LIVE_RES') or settings_value(config, 'live_resolution') or '0'
@@ -357,17 +357,14 @@ def main():
                 caps = out / 'bb-gpu-capabilities.exe'
                 live = run([caps, '--live-resolution'], capture=True, check=False) or '0'
             live = '1' if live == '1' else '0'
-        # A scene smaller than the output (resolution_scale) can only be patched at startup.
-        if scaled_output and scaled_render != scaled_output:
-            live = '0'
         if live == '1':
             print(f'Output {scaled_output}: live resolution changes (live_resolution=1: live changes; 0 would patch the scene size at startup)')
         elif scaled_output:
-            os.environ.update(BB_RENDER_RES=scaled_render, BB_OUTPUT_RES=scaled_output, BB_AUTO_RENDER_RES='1')
-            if large_scene(scaled_render):
+            os.environ.update(BB_RENDER_RES=scaled_output, BB_OUTPUT_RES=scaled_output, BB_AUTO_RENDER_RES='1')
+            if large_scene(scaled_output):
                 os.environ.setdefault('BB_DMEM_MB', '9152')
             dmem = os.environ.get('BB_DMEM_MB', '5056')
-            print(f'Output {scaled_output}: scene {scaled_render} (resolution_scale), direct memory {dmem} MiB '
+            print(f'Output {scaled_output}: scene {scaled_output}, direct memory {dmem} MiB '
                   '(live_resolution=0: startup patch; 1 would allow live changes)')
         run([PYTHON, SCRIPTS / 'patches.py', '--out', out, '--fps', fps, '--extra', os.environ.get('BB_PATCHES', ''),
              '--settings', config, '--game-dir', merged, '--render-res', os.environ.get('BB_RENDER_RES', ''),

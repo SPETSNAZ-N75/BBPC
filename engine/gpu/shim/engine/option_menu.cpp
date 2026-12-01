@@ -103,7 +103,6 @@ const Choice kSunShadows[] = {{0, 127010}, {1, 127011}, {2, 127012}};
 const Choice kLampShadows[] = {{0, 127010}, {1, 127013}, {2, 127014}};
 const Choice kBlurQuality[] = {{0, 127010}, {1, 127013}};
 const Choice kFogFalloff[] = {{BbSettings::PointFogFalloffClassic, 127015}, {BbSettings::PointFogFalloffInverseSquare, 127016}};
-const Choice kRenderScales[] = {{100, 117021}, {75, 117022}, {50, 117023}, {33, 117024}, {25, 117025}};
 
 Setting Toggle(std::uint32_t id, std::int32_t def, bool picture = false) { return {Kind::Toggle, id, def, 0, 0, {}, picture}; }
 Setting Slider(std::uint32_t id, std::int32_t def, float base = 0, float step = 1, bool picture = false) {
@@ -114,7 +113,7 @@ Setting Pick(std::uint32_t id, std::int32_t def, std::span<const Choice> choices
 Setting g_enhancements[] = {Toggle(124001, 0), Toggle(124002, 0), Toggle(124004, 0)};
 Setting g_graphics[] = {Toggle(117001, 0, true),           Toggle(117000, 1, true),
                         Slider(117007, 5, 0, 0.2f, true),  Slider(117006, 0, 1, 0.2f, true),
-                        Pick(117004, BbSettings::OutputDefault, kOutputs), Pick(117009, 0, kRenderScales),
+                        Pick(117004, BbSettings::OutputDefault, kOutputs),
                         Slider(117008, 10, 0, 0.1f, true)};
 Setting g_effects[] = {Toggle(117005, 0, true), Toggle(117002, 0, true), Toggle(117003, 0, true),
                        Toggle(120001, 1, true), Slider(120000, 10, 0, 0.1f, true)};
@@ -357,9 +356,8 @@ bool BindSettings() {
     g_graphics[2].amount = &s.graphics_ao_strength;
     g_graphics[3].amount = &s.graphics_shadow_scale;
     g_graphics[4].number = &s.output_res;
-    g_graphics[5].ratio = &s.resolution_scale;
-    g_graphics[6].amount = &s.graphics_fog;
-    g_graphics[6].fog = true;
+    g_graphics[5].amount = &s.graphics_fog;
+    g_graphics[5].fog = true;
     effect(g_effects[0], blur);
     effect(g_effects[1], dof);
     effect(g_effects[2], ca);

@@ -105,12 +105,6 @@
 121000	Camera Distance	How far behind the character the camera sits. 5 is the game's own.	镜头距离	镜头在角色后方的距离。5 为游戏原始值。	Дистанция камеры	Как далеко позади персонажа находится камера. 5 — как в оригинале
 121001	Camera Height	How high above the character the camera looks. 5 is the game's own.	镜头高度	镜头在角色上方的高度。5 为游戏原始值。	Высота камеры	Высота камеры над персонажем. 5 — как в оригинале
 117004	Output Resolution	The final resolution the game is presented at. Restart required unless Live Resolution is enabled.	输出分辨率	游戏最终呈现的分辨率。除非开启实时切换分辨率，否则需要重启游戏。	Разрешение вывода	Итоговое разрешение, в котором выводится игра. Требуется перезапуск, если не включена смена разрешения на лету
-117009	Rendering Resolution	The 3D scene's share of the output resolution; the UI and HUD stay sharp. Restart required.	渲染分辨率	3D 场景占输出分辨率的比例；界面和 HUD 保持清晰。需要重启游戏。	Разрешение рендера	Доля разрешения вывода для 3D-сцены; интерфейс и HUD остаются чёткими. Требуется перезапуск.
-117021	100%
-117022	75%
-117023	50%
-117024	33%
-117025	25%
 117010	1280x720
 117011	1600x900
 117012	1920x1080
