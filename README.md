@@ -1,4 +1,4 @@
-# some things poorly added, will remove later. (lookin at you internal resolution )
+# some things poorly added, will remove later.
 # BBPC
 
 BBPC is a modified fork of Lantern Engine, It strips most of the features lower end hardware don't need. 
@@ -19,7 +19,7 @@ results are 24 ~ 55 performance may vary,  average fps with a 2 hour playtime: 4
 
 ## NOTE FOR 4GB Vram users 
 in ConfigTool > Settings > Diagnostics , Add ``` LANTERN_TWIN_EVICT=1 ``` to Extra Variables  
-this will prevent a crash when vram is full.
+this will prevent a crash when vram is full. or enable Evict unused Vram from Engine Switches
 
 **No game files are included.** You need your own legal copy of Bloodborne, dumped from your own PS4.
 
@@ -27,7 +27,7 @@ this will prevent a crash when vram is full.
 
 1. Download the appropriate archive from [BBPC Releases](https://github.com/SPETSNAZ-N75/BBPC/releases) and extract it.
 2. Run `ConfigTool` and select your game folder (the one with `eboot.bin`).
-3. Press **Play**. Later starts can skip the window: `./BBPC` starts the game with the same settings , and `./lantern.sh /path/to/CUSA03173` starts it from a terminal.  
+3. Press **Play**. Later starts can skip the window: `./BBPC` starts the game with the same settings.
 NOTE: you may need to login or Disable Online play from ConfigTool for `./BBPC` to work.
 
 ### Build from source
@@ -44,7 +44,7 @@ That folder then holds two self-contained executables:
 - `ConfigTool` — the configuration tool (the Avalonia launcher).
 - `BBPC` — the windowless start: the Play button without the launcher window, using the settings `ConfigTool` saved.
 
-Copy both into the game folder (beside `lantern.sh` and `engine/`) and run `chmod +x ConfigTool BBPC`, or give that folder as the third argument to the package build, which puts both into the Linux archive:
+Copy both into the game folder (beside `engine/`) and run `chmod +x ConfigTool BBPC`, or give that folder as the third argument to the package build, which puts both into the Linux archive:
 
 ```bash
 engine/packaging/linux/build.sh <version> <package-template> <folder with ConfigTool and BBPC>
