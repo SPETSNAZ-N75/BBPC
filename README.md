@@ -223,4 +223,4 @@ BBPC is a modified version of upstream Bloodborne PC work. Its engine and launch
 
 BBPC is a modified version based on **Lantern Engine by Awaken (https://github.com/Awakenchan/LanternEngine)**. It is not an official Lantern Engine release. The upstream project's `NOTICE` and its additional GPL-3.0 section 7 terms are retained and apply to the upstream portions of this source. In particular, the required attribution is preserved here, in the program's About page, and in `NOTICE`. See [LICENSE](LICENSE), [NOTICE](NOTICE), and `engine/licenses/` for the applicable terms of all included components.
 
-Source: the engine is in [`engine/`](engine), the launcher in [`bbpc/`](bbpc), and the help site in [`faq/`](faq).
+Source: the engine is in [`engine/`](engine), the launcher in [`bbpc/`](bbpc).
