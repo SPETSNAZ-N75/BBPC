@@ -9,7 +9,7 @@
 # PC Camera, 122000 the title menu's Quit to Desktop, 123000 Steam Deck (shown on a
 # Deck only), 124000 PC Enhancements, 125000 PC Colour, 126000 PC Lighting, 127000 PC Lighting
 # Detail - and 110006..110014, 110016 to 110017 for the System rows
-# that open them, 110015 the System list's Quit to Desktop. All are unused in the shipped menu.msgbnd. (Motion blur,
+# that open them. All are unused in the shipped menu.msgbnd. (Motion blur,
 # depth of field and chromatic aberration moved to PC Effects with their
 # 117000 ids.)
 #
@@ -40,7 +40,6 @@
 110012	Steam Deck	Frame rate and model detail for the Steam Deck.	Steam Deck	Steam Deck 的帧率和模型细节。	Steam Deck	Частота кадров и детализация моделей для Steam Deck
 110013	PC Enhancements	Enable the mirror, rebirth and PC Camera controls. Each needs a restart.	PC 增强功能	开启镜子、重生和 PC 镜头控制。各项均需重启游戏。	Улучшения (ПК)	Включают зеркало, возрождение и управление камерой (ПК). Каждое требует перезапуска
 110014	PC Colour	Brightness, contrast, saturation and hue of the picture.	PC 色彩	画面的亮度、对比度、饱和度和色相。	Цвет (ПК)	Яркость, контраст, насыщенность и оттенок картинки
-110015	Quit to Desktop	Close the game and return to the desktop.	退出至桌面	关闭游戏并返回桌面。	Выйти на рабочий стол	Закрыть игру и вернуться на рабочий стол
 116000	Vertical Sync	Wait for the display. Off can tear.	垂直同步	等待显示器刷新。关闭后可能出现画面撕裂。	Верт. синхронизация	Ожидание обновления экрана. При выключении возможны разрывы изображения
 116001	Fullscreen	Borderless, at the desktop resolution.	全屏	以桌面分辨率使用无边框全屏。	Полный экран	Без рамки, в разрешении рабочего стола
 116002	Mouse in Menus	Move and click to select.	菜单鼠标操作	移动鼠标并单击以选择。	Упр. мышью в меню	Наведите и щёлкните для выбора

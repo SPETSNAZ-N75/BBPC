@@ -34,12 +34,14 @@ constexpr std::size_t kSectionNames = 0x53398b0, kSectionSlot = kSectionNames + 
 constexpr std::size_t kSectionLoopEnd = 0x1b20e1e;
 constexpr std::uint8_t kSectionLoopBytes[] = {0x48, 0x83, 0xfa, 0x06};
 constexpr std::uint8_t kSectionLoopWithOurs = 7;
-constexpr std::size_t kSystemCall = 0x1bb4978, kSystemFinish = 0x1bea630, kSystemPad = 0x1bb4c61;
+constexpr std::size_t kSystemStart = 0x1bb3ad0, kSystemCall = 0x1bb4978, kSystemFinish = 0x1bea630;
+constexpr std::size_t kSystemPad = 0x1bb4c61;
+constexpr std::size_t kAddExit = 0x1b4c9a0;
 constexpr std::size_t kTitleCall = 0x1b4adb3, kTitleFinish = 0x1bea820, kTitlePad = 0x1b49ac1;
 constexpr std::uint8_t kPadding[] = {0x66, 0x66, 0x66, 0x66, 0x66, 0x66, 0x2e, 0x0f, 0x1f, 0x84, 0, 0, 0, 0, 0};
 
 constexpr std::uint32_t kEnhancementsRow = 110013, kGraphicsRow = 110007, kEffectsRow = 110010, kColourRow = 110014;
-constexpr std::uint32_t kControlsRow = 110008, kKeysRow = 110009, kCameraRow = 110011, kQuitRow = 110015;
+constexpr std::uint32_t kControlsRow = 110008, kKeysRow = 110009, kCameraRow = 110011;
 constexpr std::uint32_t kLightingRow = 110016, kDetailRow = 110017;
 constexpr std::uint32_t kTitleQuitRow = 122000, kQuitQuestion = 920001;
 
@@ -245,14 +247,17 @@ void GUEST QuitYes(std::int64_t, std::int64_t) {
 void* GUEST QuitOpener(void* out, void* factory) { return OptionRows::AskYesNo(out, factory, kQuitQuestion, &QuitYes); }
 
 std::uint64_t g_image = 0;
-void* GUEST SystemList(void* out, void* builder, void* functor) {
+// The game adds its own Exit Game row immediately after its five System rows. We route that
+// call so our pages are added first and Exit Game stays the last row of the in-game list.
+void* GUEST SystemExit(void* builder, void* captions, void* functor) {
     for (int s = 0; s < kSectionCount; ++s)
         if (g_offered[s]) OptionRows::AddCommand(builder, g_sections[s].row, kOpeners[s]);
-    OptionRows::AddExitCommand(builder, kQuitRow, &QuitOpener);
-    Call(g_image + kSystemFinish, out, builder, functor);
-    return out;
+    Call(g_image + kAddExit, builder, captions, functor);
+    return builder;
 }
 void* GUEST TitleList(void* out, void* builder, void* sprite) {
+    // The title menu is the only list with Quit to Desktop. Add it before the list is laid
+    // out, after the game's own title rows, so it stays the last row.
     OptionRows::AddExitCommand(builder, kTitleQuitRow, &QuitOpener);
     Call(g_image + kTitleFinish, out, builder, sprite);
     return out;
@@ -263,6 +268,11 @@ bool CallSite(const std::uint8_t* image, std::size_t size, std::size_t call, std
     std::int32_t rel = 0;
     std::memcpy(&rel, image + call + 1, 4);
     return std::int64_t(call + 5) + rel == std::int64_t(target) && !std::memcmp(image + pad, kPadding, sizeof kPadding);
+}
+std::size_t ExitSite(const std::uint8_t* image, std::size_t size) {
+    for (std::size_t call = kSystemStart; call + 5 <= kSystemCall && call + 5 <= size; ++call)
+        if (CallSite(image, size, call, kAddExit, kSystemPad)) return call;
+    return 0;
 }
 constexpr std::size_t kRouteJump = 13;
 struct Route {
@@ -419,8 +429,8 @@ bool Install(std::uint8_t* image, std::size_t size) {
     std::memcpy(slots, image + kSectionSlot, sizeof slots);
     const bool system = !slots[0] && !slots[1] && kSectionLoopEnd + 4 <= size &&
                         !std::memcmp(image + kSectionLoopEnd, kSectionLoopBytes, 4) &&
-                        CallSite(image, size, kSystemCall, kSystemFinish, kSystemPad) && MenuMemory::Compatible(image, size) &&
-                        HandlersEven();
+                        ExitSite(image, size) && CallSite(image, size, kSystemCall, kSystemFinish, kSystemPad) &&
+                        MenuMemory::Compatible(image, size) && HandlersEven();
     if (!system || !BindSettings()) {
         host_log("pc-options off: the System list's code is not 1.09's");
         return false;
@@ -447,7 +457,14 @@ bool Install(std::uint8_t* image, std::size_t size) {
     std::vector<CodePatch> patches{
         {image, kSectionSlot, AsCode(std::span(&no_name, 1)), AsCode(std::span(&name, 1))},
         {image, kSectionLoopEnd + 3, std::span(kSectionLoopBytes).subspan(3, 1), std::span(&sections, 1)}};
-    RouteCall(image, kSystemCall, kSystemPad, reinterpret_cast<const void*>(&SystemList), routes[0], patches);
+    const std::size_t exit_call = ExitSite(image, size);
+    if (!exit_call) {
+        for (const auto& path : g_mounted) sys_file_unmount(path.c_str());
+        g_mounted.clear();
+        host_log("pc-options off: the System list's Exit Game call was not found");
+        return false;
+    }
+    RouteCall(image, exit_call, kSystemPad, reinterpret_cast<const void*>(&SystemExit), routes[0], patches);
     const bool title = CallSite(image, size, kTitleCall, kTitleFinish, kTitlePad);
     if (title) RouteCall(image, kTitleCall, kTitlePad, reinterpret_cast<const void*>(&TitleList), routes[1], patches);
     if (const WriteResult result = WriteCode(patches); result != WriteResult::Applied) {

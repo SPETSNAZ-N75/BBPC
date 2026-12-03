@@ -135,7 +135,7 @@ int main(int argc, char** argv) {
     assert(english.size() == chinese.size() && english.size() == russian.size() && english.size() > 150);
     assert(LanguageOf("rusru") == Language::Russian && LanguageOf("zhocn") == Language::Chinese &&
            LanguageOf("enggb") == Language::English);
-    assert(russian.at(110010).text == "Эффекты (ПК)" && russian.at(110015).help == "Закрыть игру и вернуться на рабочий стол");
+    assert(russian.at(110010).text == "Эффекты (ПК)" && russian.at(122000).help == "Закрыть игру и вернуться на рабочий стол");
     assert(russian.at(119100).text == "Вперёд" && russian.at(119215).text.rfind(". Enter", 0) == 0);
     assert(russian.at(920000).text.find('\n') != std::string::npos);
     assert(russian.at(117010).text == "1280x720" && russian.at(116030).text == "30");  // untranslated rows stay English
@@ -144,7 +144,7 @@ int main(int argc, char** argv) {
     for (const auto& [id, m] : russian) translated += m.text != english.at(id).text;
     assert(translated > 120);  // the table is translated, not copied from English
     assert(english.at(110010).text == "PC Effects" && chinese.at(110010).text == "PC 特效");
-    assert(chinese.at(110015).help == "关闭游戏并返回桌面。");
+    assert(chinese.at(122000).help == "关闭游戏并返回桌面。");
     assert(chinese.at(117010).text == "1280x720");
     assert(english.at(920000).text.find('\n') != std::string::npos);
     assert(chinese.at(119100).text == "向前移动" && chinese.at(119129).text == "闪避" && chinese.at(119204).text == "其他");

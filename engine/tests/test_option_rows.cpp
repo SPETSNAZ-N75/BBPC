@@ -265,8 +265,8 @@ int main() {
     assert(R::RowCount(dialog) == -1);
 
     R::AddCommand(nullptr, 110013, &Opener);
-    R::AddExitCommand(nullptr, 110015, &Opener);
-    assert((g_commands == std::vector<std::u16string>{u"200:110013", u"exit 200:110015"}) && g_opener == (void*)&Opener);
+    R::AddExitCommand(nullptr, 122000, &Opener);
+    assert((g_commands == std::vector<std::u16string>{u"200:110013", u"exit 200:122000"}) && g_opener == (void*)&Opener);
     std::uint8_t out[16];
     assert(R::AskYesNo(out, nullptr, 920001, &Yes) == out && g_yes == 1);
     assert(g_box.count == 1 && g_command.count == 1);
