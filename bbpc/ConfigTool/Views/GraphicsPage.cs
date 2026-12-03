@@ -48,11 +48,7 @@ namespace BloodborneLauncher.Views
                     L.T("Regular GTAO is unchanged. High traces three visibility-bitmask GTAO directions at the full internal render resolution and applies a depth/normal-aware denoiser for sharper, more stable contact shadows. Higher GPU cost; needs Better ambient occlusion (GTAO) on. Requires restarting Bloodborne."),
                     Choices.AoQualities, "graphics_ao_quality");
             }
-            ComboRow(SymbolRegular.TextFont24, L.T("Anti-Aliasing"),
-                L.T("Original is the game's own anti-aliasing. FXAA and SMAA are saved for a later update; they do not change the picture yet"),
-                Choices.AntiAliasing,
-                () => Ini.Get("graphics_antialiasing", "original"),
-                v => Ini.Set("graphics_antialiasing", v), dropDown: true);
+            EffectToggle("effect_game_aa");
             IniToggle(SymbolRegular.CircleHalfFill24, L.T("Vignette"), null, "graphics_vignette");
             IniSlider(SymbolRegular.WeatherFog24, L.T("Fog"), 0, 3, "graphics_fog", snapToOne: true);
             if (windows) EffectToggle("effect_gi");

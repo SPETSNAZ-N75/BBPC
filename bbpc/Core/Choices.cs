@@ -93,15 +93,6 @@ namespace BloodborneLauncher.Core
             new(L.T("Very high"), "2", L.T("Needs much more video memory")),
         };
 
-        /// <summary>graphics_antialiasing: the game's own AA is "Original"; FXAA and SMAA
-        /// are stored for a later implementation and do not change the picture yet.</summary>
-        public static readonly Choice[] AntiAliasing =
-        {
-            new(L.T("Original"), "original", L.T("The game's own anti-aliasing")),
-            new("FXAA", "fxaa", L.T("Not implemented yet; the choice is saved but does not change the picture")),
-            new("SMAA", "smaa", L.T("Not implemented yet; the choice is saved but does not change the picture")),
-        };
-
         public static readonly Choice[] MotionBlurQuality =
         {
             new(L.T("Game's own"), "0"),

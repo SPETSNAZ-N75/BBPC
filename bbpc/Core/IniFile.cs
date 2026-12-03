@@ -21,7 +21,6 @@ namespace BloodborneLauncher.Core
             ("widescreen", "0"),
             ("model_lod", "0"),
             ("camera_tuning", "original"),
-            ("graphics_antialiasing", "original"),
             ("live_resolution", "0"),
             ("fps_position", "0"),
             ("fps_scale", "1.00"),

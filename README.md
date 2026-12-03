@@ -81,6 +81,19 @@ To build the Linux release archive (engine plus the launcher built above), use:
 engine/packaging/linux/build.sh <version> <package-template> <folder with ConfigTool and BBPC>
 ```
 
+### Versioning engine builds
+
+An engine build has two names. The release version is the first argument to
+`engine/packaging/linux/build.sh`; it becomes the archive name and the `version` in `package.json`.
+The engine build id is `Updater.EngineId` in [`bbpc/Core/Updater.cs`](bbpc/Core/Updater.cs): bump it
+whenever the engine changes, and leave it unchanged for a launcher-only release. The package script
+writes that id to `package.json` as `engine`; the launcher compares it with its own `EngineId` and
+replaces the whole package when they differ. If the launcher source is not beside the engine, set
+`BB_ENGINE_ID=<id>` for the package build instead.
+
+The engine build script also stamps the GPU library with `BB_BUILD_COMMIT`: the short git hash, with
+`+changes` appended for a dirty tree.
+
 ## After Build linux
 
 If you assemble the release by hand instead of using the packaging script, copy these files into
